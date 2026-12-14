@@ -66,10 +66,12 @@ points: 15
 prompt: |
   Ejecuta en tu terminal los siguientes comandos y pega aquí la salida completa (puedes pegar todo junto):
 
+  ```bash
   java -version
   javac -version
   git --version
   git config --global user.name
+  ```
 steps:
   - "Abre una terminal nueva"
   - "Ejecuta los 4 comandos uno por uno"

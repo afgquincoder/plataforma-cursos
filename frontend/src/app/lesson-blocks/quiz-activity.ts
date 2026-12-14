@@ -1,0 +1,103 @@
+import { Component, inject, input, output, signal } from '@angular/core';
+
+import { Api } from '../core/api';
+import { errorMessage } from '../core/http-errors';
+import { ActivityResult, BlockProgress, Question } from '../core/models';
+import { ActivityFrame } from './activity-frame';
+
+@Component({
+  selector: 'app-quiz-activity',
+  imports: [ActivityFrame],
+  template: `
+    <app-activity-frame type="quiz" [title]="title()" [points]="points() ?? 10"
+                        [passed]="progress()?.passed ?? false" [attempts]="progress()?.attempts ?? 0"
+                        [bestScore]="progress()?.bestScore ?? 0">
+      <ol class="space-y-6">
+        @for (q of questions(); track $index; let qi = $index) {
+          @let res = result()?.questions?.[qi];
+          <li>
+            <p class="font-medium text-slate-900">{{ qi + 1 }}. {{ q.prompt }}</p>
+            <div class="mt-3 grid gap-2" role="radiogroup" [attr.aria-label]="q.prompt">
+              @for (opt of q.options; track $index; let oi = $index) {
+                <label class="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2 text-sm transition"
+                       [class]="optionClass(qi, oi)">
+                  <input type="radio" class="mt-0.5 accent-brand-600" [name]="blockId() + '-' + qi"
+                         [checked]="answers()[qi] === oi" (change)="choose(qi, oi)" />
+                  <span>{{ opt }}</span>
+                </label>
+              }
+            </div>
+            @if (res?.explanation) {
+              <p class="mt-2 rounded-lg px-3 py-2 text-sm" [class]="res!.correct ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-900'">
+                {{ res!.correct ? '✓ Correcto.' : '✗ Incorrecto.' }} {{ res!.explanation }}
+              </p>
+            }
+          </li>
+        }
+      </ol>
+      <div class="mt-6 flex flex-wrap items-center gap-3">
+        <button type="button" class="btn-primary" (click)="submit()" [disabled]="sending() || !complete()">
+          {{ sending() ? 'Calificando…' : result() ? 'Volver a enviar' : 'Enviar respuestas' }}
+        </button>
+        @if (result(); as r) {
+          <span class="text-sm font-medium" [class]="r.passed ? 'text-green-700' : 'text-amber-700'">
+            {{ r.summary }} @if (r.pointsEarned) { <strong>+{{ r.pointsEarned }} puntos</strong> }
+          </span>
+        }
+        @if (error()) { <span class="text-sm text-red-600">{{ error() }}</span> }
+      </div>
+    </app-activity-frame>
+  `,
+})
+export class QuizActivity {
+  private readonly api = inject(Api);
+  readonly lessonId = input.required<number>();
+  readonly blockId = input.required<string>();
+  readonly title = input<string | undefined>();
+  readonly points = input<number | undefined>();
+  readonly questions = input.required<Question[]>();
+  readonly progress = input<BlockProgress | null>(null);
+  readonly done = output<ActivityResult>();
+
+  protected readonly answers = signal<(number | null)[]>([]);
+  protected readonly result = signal<ActivityResult | null>(null);
+  protected readonly sending = signal(false);
+  protected readonly error = signal('');
+
+  protected choose(q: number, option: number): void {
+    const next = [...this.answers()];
+    next[q] = option;
+    this.answers.set(next);
+  }
+
+  protected complete(): boolean {
+    const a = this.answers();
+    return this.questions().every((_, i) => a[i] !== undefined && a[i] !== null);
+  }
+
+  protected optionClass(q: number, o: number): string {
+    const res = this.result()?.questions?.[q];
+    const selected = this.answers()[q] === o;
+    if (res) {
+      if (o === res.correctAnswer && (res.correct || selected)) return 'border-green-400 bg-green-50';
+      if (selected && !res.correct) return 'border-red-300 bg-red-50';
+    }
+    return selected ? 'border-brand-400 bg-brand-50' : 'border-slate-200 hover:bg-slate-50';
+  }
+
+  protected submit(): void {
+    this.sending.set(true);
+    this.error.set('');
+    this.api.submitQuiz(this.lessonId(), this.blockId(), this.answers().map((a) => a ?? -1)).subscribe({
+      next: (r) => {
+        this.result.set(r);
+        this.sending.set(false);
+        this.done.emit(r);
+      },
+      error: (e) => {
+        this.error.set(errorMessage(e));
+        this.sending.set(false);
+      },
+    });
+  }
+}
