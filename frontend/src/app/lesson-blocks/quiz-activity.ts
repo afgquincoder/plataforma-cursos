@@ -10,8 +10,9 @@ import { ActivityFrame } from './activity-frame';
   imports: [ActivityFrame],
   template: `
     <app-activity-frame type="quiz" [title]="title()" [points]="points() ?? 10"
-                        [passed]="progress()?.passed ?? false" [attempts]="progress()?.attempts ?? 0"
-                        [bestScore]="progress()?.bestScore ?? 0">
+                        [passed]="(progress()?.passed ?? false) || (result()?.passed ?? false)"
+                        [attempts]="(progress()?.attempts ?? 0) + sentNow()"
+                        [bestScore]="max(progress()?.bestScore ?? 0, result()?.score ?? 0)">
       <ol class="space-y-6">
         @for (q of questions(); track $index; let qi = $index) {
           @let res = result()?.questions?.[qi];
@@ -63,6 +64,8 @@ export class QuizActivity {
   protected readonly result = signal<ActivityResult | null>(null);
   protected readonly sending = signal(false);
   protected readonly error = signal('');
+  protected readonly sentNow = signal(0);
+  protected readonly max = Math.max;
 
   protected choose(q: number, option: number): void {
     const next = [...this.answers()];
@@ -91,6 +94,7 @@ export class QuizActivity {
     this.api.submitQuiz(this.lessonId(), this.blockId(), this.answers().map((a) => a ?? -1)).subscribe({
       next: (r) => {
         this.result.set(r);
+        this.sentNow.update((n) => n + 1);
         this.sending.set(false);
         this.done.emit(r);
       },

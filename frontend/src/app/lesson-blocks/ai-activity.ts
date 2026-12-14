@@ -26,7 +26,7 @@ const CODE_MARK = '=== CÓDIGO ===';
   imports: [FormsModule, ActivityFrame, FeedbackPanel, CodeEditor, MarkdownView],
   template: `
     <app-activity-frame [type]="kind()" [title]="title()" [points]="points()"
-                        [passed]="passed()" [attempts]="progress()?.attempts ?? 0" [bestScore]="progress()?.bestScore ?? 0">
+                        [passed]="passed()" [attempts]="attempts()" [bestScore]="bestScore()">
       <app-markdown [content]="prompt()" />
 
       @if (steps()?.length) {
@@ -72,7 +72,7 @@ const CODE_MARK = '=== CÓDIGO ===';
         }
         @case ('diagrama') {
           <div class="mt-4 grid gap-4 lg:grid-cols-2">
-            <div class="overflow-hidden rounded-xl border border-slate-800">
+            <div class="overflow-hidden rounded-xl border border-slate-800 bg-[#282c34]">
               <div class="bg-slate-800 px-3 py-1.5 font-mono text-xs text-slate-300">diagrama.mmd (Mermaid)</div>
               <app-code-editor [value]="answer()" (valueChange)="answer.set($event)" language="text" minHeight="260px" />
             </div>
@@ -159,6 +159,9 @@ export class AiActivity implements OnInit {
   protected readonly diagramError = signal('');
 
   protected readonly passed = computed(() => (this.result()?.passed ?? false) || (this.progress()?.passed ?? false));
+  protected readonly bestScore = computed(() => Math.max(this.progress()?.bestScore ?? 0, this.result()?.score ?? 0));
+  private readonly sentNow = signal(0);
+  protected readonly attempts = computed(() => (this.progress()?.attempts ?? 0) + this.sentNow());
   protected readonly words = computed(() => this.answer().trim().split(/\s+/).filter(Boolean).length);
   protected readonly belowMin = computed(() => !!this.minWords() && this.words() < this.minWords()!);
 
@@ -238,6 +241,7 @@ export class AiActivity implements OnInit {
     this.submitFn()(answer).subscribe({
       next: (r) => {
         this.result.set(r);
+        this.sentNow.update((n) => n + 1);
         this.sending.set(false);
         this.done.emit(r);
       },

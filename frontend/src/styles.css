@@ -58,6 +58,7 @@
 .hljs-meta { color: #c4b5fd; }
 
 .cm-editor { @apply rounded-b-xl text-sm; }
+.cm-editor, .lesson-prose code { font-variant-ligatures: none; }
 .cm-editor.cm-focused { outline: none; }
 .lesson-prose blockquote p:first-of-type::before,
 .lesson-prose blockquote p:last-of-type::after {
