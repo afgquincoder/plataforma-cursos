@@ -1,0 +1,7 @@
+slug: angular
+title: "Angular moderno"
+summary: "Componentes standalone, signals, rutas, formularios, HttpClient y consumo de tu API."
+phase: "Fase 4 · Frontend"
+position: 13
+icon: triangle
+available: false

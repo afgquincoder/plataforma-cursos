@@ -1,0 +1,7 @@
+slug: ci-cd-despliegue
+title: "CI/CD y despliegue en la nube"
+summary: "GitHub Actions, pruebas automáticas y despliegue gratis en Render, Vercel y Neon."
+phase: "Fase 5 · DevOps"
+position: 15
+icon: rocket
+available: false

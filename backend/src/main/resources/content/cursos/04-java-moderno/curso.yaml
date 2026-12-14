@@ -1,0 +1,7 @@
+slug: java-moderno
+title: "Java moderno: colecciones, excepciones y streams"
+summary: "Colecciones, genéricos, manejo de errores, records, Optional, lambdas y streams."
+phase: "Fase 2 · Java profesional"
+position: 4
+icon: layers
+available: false
