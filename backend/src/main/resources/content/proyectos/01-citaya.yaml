@@ -1,0 +1,145 @@
+slug: citaya
+title: CitaYa
+tagline: Agenda de citas para consultorios, barberías y spas
+description: 'Una plataforma donde negocios pequeños publican sus servicios y horarios, y sus clientes reservan citas sin
+  llamar. Incluye prevención de cruces de horario, cancelaciones con reglas y un panel para el negocio. Es un problema real
+  en Colombia: muchos negocios todavía agendan por WhatsApp.'
+domain: Servicios y salud
+difficulty: Intermedio
+weeks: 8
+stack:
+- Java 21
+- Spring Boot
+- Spring Security
+- PostgreSQL
+- Flyway
+- Angular
+- Docker
+- GitHub Actions
+skills:
+- API REST con arquitectura en capas y reglas de negocio reales
+- Seguridad con Spring Security y control de acceso por roles
+- Pruebas unitarias y de integración con Testcontainers
+- Manejo de fechas y zonas horarias con java.time
+- Frontend Angular moderno consumiendo tu propia API
+- Docker, CI/CD y despliegue en la nube
+milestones:
+- id: h1-planeacion
+  title: Planeación y diseño
+  points: 40
+  description: 'Antes de programar, diseña. Define el alcance del MVP de CitaYa, las historias de usuario y el modelo de datos.
+    Entidades sugeridas: Negocio, Profesional, Servicio (duración y precio), Horario de atención, Cita (estado: PENDIENTE,
+    CONFIRMADA, CANCELADA, ATENDIDA) y Cliente.'
+  deliverables:
+  - README.md inicial con el problema, el público objetivo y el alcance del MVP
+  - 'Al menos 8 historias de usuario con criterios de aceptación (formato: Como… quiero… para…)'
+  - Diagrama entidad-relación en Mermaid dentro del README
+  - Un ADR (Architecture Decision Record) en docs/adr/0001-arquitectura.md justificando monolito modular por capas
+  rubric: 'Evalúa calidad del análisis: historias con criterios de aceptación verificables, modelo de datos coherente con
+    el dominio (entidades: Negocio, Profesional, Servicio (duración y precio), Horario de atención, Cita (estado: PENDIENTE,
+    CONFIRMADA, CANCELADA, ATENDIDA) y Cliente) con relaciones y cardinalidades correctas, y un ADR con contexto, decisión,
+    alternativas y consecuencias. Penaliza alcance irreal para un MVP o ausencia de reglas de negocio.'
+- id: h2-repositorio
+  title: Repositorio profesional y proyecto base
+  points: 40
+  description: Crea el repositorio con estructura de monorepo (backend/ y frontend/), un proyecto Spring Boot que arranca
+    y responde en /actuator/health, y adopta un flujo de trabajo con ramas, Pull Requests y Conventional Commits desde el
+    día uno.
+  deliverables:
+  - Estructura backend/ (Spring Boot 3+ o 4, Java 21, Maven) y frontend/ (aún puede estar vacío)
+  - .gitignore correcto y sin secretos en el repo (variables de entorno, .env.example)
+  - Historial con Conventional Commits (feat:, fix:, docs:, chore:)
+  - Al menos un Pull Request fusionado desde una rama de feature
+  - Salida de consola de la aplicación arrancando y de curl a /actuator/health
+  rubric: Verifica estructura, que no haya credenciales en el repo, mensajes de commit con formato convencional y uso de ramas/PR.
+    La salida debe mostrar Spring Boot iniciado y health UP. Penaliza commits gigantes tipo 'cambios' o secretos hardcodeados.
+- id: h3-api-datos
+  title: Modelo de datos y API REST
+  points: 50
+  description: 'Implementa las entidades con JPA, migraciones con Flyway sobre PostgreSQL y los endpoints REST principales.
+    Aplica las reglas de negocio: no se pueden agendar dos citas que se crucen para el mismo profesional; solo se agenda dentro
+    del horario de atención; las cancelaciones con menos de 2 horas de anticipación quedan marcadas como tardías.'
+  deliverables:
+  - Migraciones Flyway versionadas (V1__..., V2__...)
+  - 'Arquitectura en capas: controller → service → repository, con DTOs (records) separados de las entidades'
+  - Validación con Bean Validation (@Valid, @NotBlank, etc.)
+  - Manejo global de errores con @RestControllerAdvice y respuestas ProblemDetail
+  - Documentación OpenAPI/Swagger
+  - Pega ejemplos de peticiones (curl o Postman) con sus respuestas, incluido un error de validación y una regla de negocio
+    violada
+  rubric: 'Evalúa diseño REST (recursos en plural, verbos HTTP y códigos de estado correctos: 201, 400, 404, 409), separación
+    de capas, DTOs, validación y errores consistentes. Verifica que se implementen las reglas: no se pueden agendar dos citas
+    que se crucen para el mismo profesional; solo se agenda dentro del horario de atención; las cancelaciones con menos de
+    2 horas de anticipación quedan marcadas como tardías. Penaliza exponer entidades JPA directamente, lógica de negocio en
+    controladores o SQL concatenado.'
+- id: h4-pruebas
+  title: Pruebas automatizadas
+  points: 50
+  description: Un proyecto profesional se prueba. Escribe pruebas unitarias de las reglas de negocio y pruebas de integración
+    de la API contra una base de datos real.
+  deliverables:
+  - Pruebas unitarias con JUnit 5 y Mockito para los servicios (casos felices y de error)
+  - Pruebas de integración con @SpringBootTest y Testcontainers (PostgreSQL)
+  - Al menos una prueba por cada regla de negocio
+  - Salida de 'mvn verify' con todas las pruebas en verde y el número de pruebas ejecutadas
+  rubric: Evalúa que las pruebas verifiquen comportamiento (no solo que 'no falle'), nombres descriptivos, patrón Arrange-Act-Assert,
+    uso adecuado de mocks en unitarias y base real en integración. Debe haber pruebas para las reglas de negocio. La salida
+    debe mostrar BUILD SUCCESS. Penaliza pruebas sin asserts.
+- id: h5-seguridad
+  title: Seguridad y roles
+  points: 50
+  description: 'Agrega autenticación y autorización. Roles: CLIENTE (reserva y cancela sus citas) y NEGOCIO (gestiona servicios,
+    horarios y ve la agenda del día).'
+  deliverables:
+  - Registro e inicio de sesión con contraseñas hasheadas (BCrypt)
+  - Autenticación con JWT (o sesión con cookie HttpOnly) y Spring Security
+  - Autorización por rol y por propiedad del recurso (un usuario no puede ver ni modificar datos de otro)
+  - CORS configurado, secretos por variables de entorno
+  - 'Pega pruebas con curl: acceso sin token (401), con rol incorrecto (403) y acceso correcto'
+  rubric: 'Evalúa: contraseñas nunca en texto plano, JWT firmado con secreto de entorno y expiración, reglas de autorización
+    por rol y por dueño del recurso (evitar IDOR), respuestas 401/403 correctas, y ausencia de secretos en el repo. Referencia
+    OWASP Top 10 (A01 Broken Access Control, A02 Cryptographic Failures, A07 Identification and Authentication Failures).
+    Penaliza fuertemente fugas de datos entre usuarios.'
+- id: h6-frontend
+  title: Frontend con Angular
+  points: 60
+  description: 'Construye la interfaz con Angular moderno (componentes standalone, signals, rutas con guards, formularios
+    reactivos, HttpClient con interceptor). Pantallas: catálogo de servicios, selección de horario disponible, mis citas (cliente)
+    y agenda del día (negocio).'
+  deliverables:
+  - Aplicación Angular con rutas, guards de autenticación e interceptor para el token/errores
+  - Formularios reactivos con validaciones y mensajes de error claros
+  - Estados de carga, vacío y error en cada pantalla
+  - Diseño responsive (se ve bien en celular)
+  - Capturas o descripción de las pantallas y fragmentos de código clave
+  rubric: Evalúa estructura del proyecto Angular (por features), uso de servicios para la API, manejo de estados de carga/error,
+    validaciones de formularios, guards e interceptores, y experiencia de usuario responsive. Penaliza lógica de negocio duplicada
+    en el frontend o tokens guardados de forma insegura sin justificación.
+- id: h7-docker-ci
+  title: Docker y CI/CD
+  points: 50
+  description: 'Empaqueta todo en contenedores y automatiza: cualquier persona debe poder levantar el proyecto con un solo
+    comando, y cada Pull Request debe ejecutar las pruebas.'
+  deliverables:
+  - Dockerfile multi-etapa para el backend (build con Maven, imagen final JRE) y para el frontend (build + Nginx)
+  - docker-compose.yml con base de datos, backend y frontend, con healthchecks
+  - Workflow de GitHub Actions que compila y prueba backend y frontend en cada PR
+  - Pega la salida de 'docker compose up' con los servicios sanos y el enlace a una ejecución exitosa de Actions
+  rubric: Evalúa Dockerfiles multi-etapa con imagen final liviana y usuario no root, compose con dependencias/healthchecks
+    y variables de entorno, y un pipeline de CI que corre pruebas. Penaliza imágenes con el JDK completo en producción, secretos
+    en el Dockerfile o CI que no ejecuta pruebas.
+- id: h8-despliegue
+  title: Despliegue y portafolio
+  points: 60
+  description: Publica tu proyecto en internet con servicios gratuitos y deja el repositorio listo para que un reclutador
+    lo vea.
+  deliverables:
+  - Backend desplegado (por ejemplo Render), base de datos en Neon y frontend en Vercel
+  - 'README profesional: descripción, demo en vivo, capturas, diagrama de arquitectura, stack, cómo correrlo localmente, decisiones
+    técnicas y próximos pasos'
+  - Usuario de prueba para la demo
+  - Pega el enlace a la demo, el enlace al repositorio y tu README
+  rubric: 'Evalúa que la demo sea accesible, que el README comunique valor en 30 segundos (qué es, demo, capturas, stack)
+    y explique decisiones técnicas, y que muestre las habilidades del proyecto: Manejo de fechas y zonas horarias con java.time.
+    Da recomendaciones concretas para que destaque ante reclutadores en Colombia (por ejemplo, fijar el repo en el perfil,
+    describirlo en LinkedIn).'
