@@ -1,0 +1,7 @@
+slug: seguridad
+title: "Seguridad para desarrolladores"
+summary: "OWASP Top 10, autenticación, JWT, Spring Security, manejo de secretos y contraseñas."
+phase: "Fase 3 · Backend"
+position: 10
+icon: shield
+available: false

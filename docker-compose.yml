@@ -1,0 +1,42 @@
+# Levanta toda la plataforma en local: docker compose up --build
+# Web: http://localhost:8081 · API: http://localhost:8080/api/docs/ui
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: cursos
+      POSTGRES_USER: cursos
+      POSTGRES_PASSWORD: cursos
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cursos -d cursos"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/cursos
+      DATABASE_USERNAME: cursos
+      DATABASE_PASSWORD: cursos
+      JWT_SECRET: ${JWT_SECRET:-secreto-local-de-desarrollo-con-mas-de-32-caracteres}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      - "8081:80"
+    depends_on:
+      - api
+
+volumes:
+  db-data:

@@ -1,0 +1,7 @@
+slug: arquitectura
+title: "Arquitectura de software"
+summary: "Capas, hexagonal, monolito modular vs. microservicios, y cómo justificar decisiones (ADR)."
+phase: "Fase 3 · Backend"
+position: 11
+icon: blocks
+available: false

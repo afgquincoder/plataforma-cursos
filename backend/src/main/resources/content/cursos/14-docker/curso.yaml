@@ -1,0 +1,7 @@
+slug: docker
+title: "Docker y Docker Compose"
+summary: "Contenedores, imágenes, Dockerfile multi-etapa y entornos completos con Compose."
+phase: "Fase 5 · DevOps"
+position: 14
+icon: container
+available: false
