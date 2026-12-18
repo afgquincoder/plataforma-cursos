@@ -162,6 +162,18 @@ public class LearningService {
         return new ActivityResult(score, passed, points, lessonCompleted, summary, List.of(), List.of(), null, results);
     }
 
+    /**
+     * Validaciones rápidas antes de encolar la evaluación: así los errores evidentes (actividad inexistente,
+     * límite por hora) se responden al instante en vez de aparecer segundos después.
+     */
+    public void checkCanEvaluate(long userId, long lessonId, String blockId) {
+        Block block = findBlock(findLesson(lessonId), blockId);
+        if (!block.isActivity() || block instanceof Block.Quiz) {
+            throw ApiException.badRequest("Esa actividad no se evalúa con IA.");
+        }
+        limiter.acquire(userId);
+    }
+
     /** Evalúa con IA un ejercicio de código, caso abierto, diagrama o salida de consola. */
     public ActivityResult evaluate(long userId, long lessonId, String blockId, String answer) {
         Lesson lesson = findLesson(lessonId);
@@ -177,7 +189,6 @@ public class LearningService {
             case Block.Quiz q -> throw ApiException.badRequest("Los quizzes se califican con su propio endpoint.");
             case Block.Markdown m -> throw ApiException.badRequest("Ese bloque no es una actividad.");
         };
-        limiter.acquire(userId);
         AiFeedback feedback = evaluator.evaluate(request); // fuera de transacción: puede tardar varios segundos
         int points = recorder.record(userId, ref(lessonId, blockId), typeOf(block), answer, feedback.score(), feedback.passed(),
                 mapper.writeValueAsString(feedback), block.pointsOrDefault(),

@@ -63,6 +63,9 @@ public class GeminiEvaluator implements AiEvaluator {
     private final RestClient http;
     private final JsonMapper mapper;
     private final Sleeper sleeper;
+    private final java.time.Clock clock = java.time.Clock.systemUTC();
+    /** Recuerda qué modo acepta cada modelo, para no repetir el ajuste (400) en cada evaluación. */
+    private final Map<String, Mode> modeByModel = new java.util.concurrent.ConcurrentHashMap<>();
 
     @org.springframework.beans.factory.annotation.Autowired
     public GeminiEvaluator(ForjaProperties properties, RestClient.Builder builder, JsonMapper mapper) {
@@ -72,7 +75,7 @@ public class GeminiEvaluator implements AiEvaluator {
     GeminiEvaluator(ForjaProperties.Ai config, RestClient.Builder builder, JsonMapper mapper, Sleeper sleeper) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(10));
-        factory.setReadTimeout(Duration.ofSeconds(90));
+        factory.setReadTimeout(config.requestTimeout());
         this.config = config;
         this.http = builder.clone().baseUrl(config.baseUrl()).requestFactory(factory).build();
         this.mapper = mapper;
@@ -85,29 +88,39 @@ public class GeminiEvaluator implements AiEvaluator {
             throw new AiUnavailableException(
                     "La evaluación con IA no está configurada todavía (falta la variable GEMINI_API_KEY en el servidor).");
         }
+        java.time.Instant start = clock.instant();
+        java.time.Instant deadline = start.plus(config.totalTimeout());
         for (String model : config.models()) {
-            AiFeedback feedback = tryModel(model.trim(), request);
+            if (!clock.instant().isBefore(deadline)) {
+                break;
+            }
+            AiFeedback feedback = tryModel(model.trim(), request, deadline);
             if (feedback != null) {
+                log.info("Evaluación con {} lista en {} ms", model.trim(), Duration.between(start, clock.instant()).toMillis());
                 return feedback;
             }
         }
+        log.warn("Evaluación sin respuesta tras {} ms", Duration.between(start, clock.instant()).toMillis());
         throw new AiUnavailableException(
                 "La IA está muy ocupada en este momento (límite del plan gratuito). Tu respuesta no se perdió: intenta de nuevo en un minuto.");
     }
 
     /** @return la retroalimentación, o null si este modelo no está disponible y conviene probar el siguiente. */
-    private AiFeedback tryModel(String model, EvaluationRequest request) {
-        Mode mode = Mode.FULL;
+    private AiFeedback tryModel(String model, EvaluationRequest request, java.time.Instant deadline) {
+        Mode mode = modeByModel.getOrDefault(model, Mode.FULL);
         Duration backoff = config.initialBackoff();
         int attempt = 0;
         while (attempt < config.maxAttemptsPerModel()) {
+            if (!clock.instant().isBefore(deadline)) {
+                return null;
+            }
             attempt++;
             Response response;
             try {
                 response = call(model, request, mode);
             } catch (ResourceAccessException e) {
                 log.warn("Gemini {}: error de red (intento {}): {}", model, attempt, e.getMessage());
-                if (!pause(backoff)) {
+                if (!pause(backoff, deadline)) {
                     return null;
                 }
                 backoff = next(backoff);
@@ -126,6 +139,7 @@ public class GeminiEvaluator implements AiEvaluator {
             if (status == 400 && mode != Mode.PLAIN_JSON) {
                 log.warn("Gemini {}: 400 con modo {}, se simplifica la petición: {}", model, mode, abbreviate(response.body()));
                 mode = mode == Mode.FULL ? Mode.NO_THINKING : Mode.PLAIN_JSON;
+                modeByModel.put(model, mode);
                 attempt--; // no cuenta como intento: es un ajuste de configuración
                 continue;
             }
@@ -148,7 +162,7 @@ public class GeminiEvaluator implements AiEvaluator {
                     wait = suggested;
                 }
                 log.warn("Gemini {}: {} (intento {}), reintentando en {} ms", model, status, attempt, wait.toMillis());
-                if (!pause(wait)) {
+                if (!pause(wait, deadline)) {
                     return null;
                 }
                 backoff = next(backoff);
@@ -166,6 +180,7 @@ public class GeminiEvaluator implements AiEvaluator {
     private Response call(String model, EvaluationRequest request, Mode mode) {
         Map<String, Object> generationConfig = new LinkedHashMap<>();
         generationConfig.put("responseMimeType", "application/json");
+        generationConfig.put("maxOutputTokens", config.maxOutputTokens());
         if (mode != Mode.PLAIN_JSON) {
             generationConfig.put("responseJsonSchema", RESPONSE_SCHEMA);
         }
@@ -238,10 +253,15 @@ public class GeminiEvaluator implements AiEvaluator {
         return m.find() ? Duration.ofSeconds(Long.parseLong(m.group(1))) : null;
     }
 
-    private boolean pause(Duration base) {
+    /** Espera antes de reintentar; si la espera no cabe antes del límite total, no reintenta. */
+    private boolean pause(Duration base, java.time.Instant deadline) {
         long jitter = ThreadLocalRandom.current().nextLong(0, Math.max(1, base.toMillis() / 4));
+        Duration wait = base.plusMillis(jitter);
+        if (clock.instant().plus(wait).plusSeconds(2).isAfter(deadline)) {
+            return false;
+        }
         try {
-            sleeper.sleep(base.plusMillis(jitter));
+            sleeper.sleep(wait);
             return true;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

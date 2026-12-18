@@ -7,6 +7,11 @@ spring:
     password: ${DATABASE_PASSWORD:cursos}
     hikari:
       maximum-pool-size: ${DATABASE_POOL_SIZE:5}
+      minimum-idle: 1
+      # Neon suspende la base tras unos minutos sin uso y cierra conexiones: renovarlas evita errores al despertar.
+      max-lifetime: 240000
+      idle-timeout: 120000
+      connection-timeout: 20000
   jpa:
     open-in-view: false
     hibernate:
@@ -54,8 +59,14 @@ forja:
     api-key: ${GEMINI_API_KEY:}
     models: ${GEMINI_MODELS:gemini-flash-latest,gemini-flash-lite-latest}
     base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com}
-    thinking-level: ${GEMINI_THINKING_LEVEL:low}
-    max-attempts-per-model: 4
+    # "minimal" responde en pocos segundos; "low"/"medium" razonan más pero tardan bastante más.
+    thinking-level: ${GEMINI_THINKING_LEVEL:minimal}
+    max-attempts-per-model: 3
     initial-backoff: 1s
-    max-backoff: 10s
+    max-backoff: 8s
+    # Cada llamada a Gemini tiene su propio límite y toda la evaluación (con reintentos) otro, menor que
+    # el corte de 120 s del proxy de Vercel.
+    request-timeout: ${GEMINI_REQUEST_TIMEOUT:30s}
+    total-timeout: ${GEMINI_TOTAL_TIMEOUT:50s}
+    max-output-tokens: 1200
     max-evaluations-per-hour: ${AI_MAX_PER_HOUR:40}

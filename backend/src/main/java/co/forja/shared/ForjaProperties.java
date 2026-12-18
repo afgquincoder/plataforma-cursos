@@ -23,6 +23,9 @@ public record ForjaProperties(ZoneId timezone, Security security, Ai ai) {
                      int maxAttemptsPerModel,
                      Duration initialBackoff,
                      Duration maxBackoff,
+                     Duration requestTimeout,
+                     Duration totalTimeout,
+                     int maxOutputTokens,
                      int maxEvaluationsPerHour) {
 
         public boolean enabled() {

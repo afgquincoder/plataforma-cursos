@@ -71,6 +71,37 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void laEvaluacionConIaCorreEnSegundoPlano() throws Exception {
+        String email = "async" + System.nanoTime() + "@prueba.co";
+        Cookie session = mvc.perform(post("/api/auth/register").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Leo\",\"email\":\"" + email + "\",\"password\":\"clave-segura\"}"))
+                .andReturn().getResponse().getCookie(AuthCookies.NAME);
+        long lessonId = lessons.findAll().stream().filter(l -> l.getSlug().equals("bienvenida")).findFirst().orElseThrow().getId();
+
+        String body = mvc.perform(post("/api/lessons/{id}/activities/caso-metas/evaluate", lessonId).with(csrf()).cookie(session)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":\"Quiero aprender\"}"))
+                .andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString();
+        String jobId = body.replaceAll(".*\"jobId\":\"([^\"]+)\".*", "$1");
+
+        // En pruebas no hay GEMINI_API_KEY: el trabajo termina en FAILED con un mensaje claro.
+        String status = "PENDING";
+        for (int i = 0; i < 50 && status.equals("PENDING"); i++) {
+            Thread.sleep(100);
+            String json = mvc.perform(get("/api/evaluations/{id}", jobId).cookie(session))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            status = json.replaceAll(".*\"status\":\"([A-Z]+)\".*", "$1");
+        }
+        assertThat(status).isEqualTo("FAILED");
+
+        // Una actividad inexistente se rechaza al instante, sin encolar nada.
+        mvc.perform(post("/api/lessons/{id}/activities/no-existe/evaluate", lessonId).with(csrf()).cookie(session)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":\"x\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void rechazaPeticionesSinSesionOSinCsrf() throws Exception {
         mvc.perform(get("/api/courses")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)

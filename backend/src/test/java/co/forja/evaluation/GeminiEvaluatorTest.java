@@ -55,7 +55,7 @@ class GeminiEvaluatorTest {
         });
         server.start();
         var config = new ForjaProperties.Ai("clave", List.of(models), "http://127.0.0.1:" + server.getAddress().getPort(),
-                "low", 3, Duration.ofMillis(10), Duration.ofSeconds(5), 100);
+                "low", 3, Duration.ofMillis(10), Duration.ofSeconds(5), Duration.ofSeconds(5), Duration.ofSeconds(20), 1000, 100);
         return new GeminiEvaluator(config, RestClient.builder(), JsonMapper.builder().build(), sleeps::add);
     }
 
@@ -115,8 +115,29 @@ class GeminiEvaluatorTest {
     }
 
     @Test
+    void noReintentaSiLaEsperaSuperaElTiempoTotal() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        AtomicInteger calls = new AtomicInteger();
+        server.createContext("/", ex -> {
+            calls.incrementAndGet();
+            ex.getRequestBody().readAllBytes();
+            ex.sendResponseHeaders(503, 2);
+            ex.getResponseBody().write("{}".getBytes());
+            ex.close();
+        });
+        server.start();
+        var config = new ForjaProperties.Ai("clave", List.of("m"), "http://127.0.0.1:" + server.getAddress().getPort(),
+                "minimal", 3, Duration.ofSeconds(1), Duration.ofSeconds(5), Duration.ofSeconds(5), Duration.ofSeconds(2), 1000, 10);
+        var evaluator = new GeminiEvaluator(config, RestClient.builder(), JsonMapper.builder().build(), sleeps::add);
+
+        assertThatThrownBy(() -> evaluator.evaluate(request)).isInstanceOf(AiUnavailableException.class);
+        assertThat(calls.get()).isEqualTo(1);
+        assertThat(sleeps).isEmpty();
+    }
+
+    @Test
     void sinApiKeyNoLlamaAGemini() {
-        var config = new ForjaProperties.Ai("", List.of("m"), "http://localhost:1", "low", 3, Duration.ofMillis(1), Duration.ofSeconds(1), 10);
+        var config = new ForjaProperties.Ai("", List.of("m"), "http://localhost:1", "low", 3, Duration.ofMillis(1), Duration.ofSeconds(1), Duration.ofSeconds(5), Duration.ofSeconds(20), 1000, 10);
         var evaluator = new GeminiEvaluator(config, RestClient.builder(), JsonMapper.builder().build(), d -> { });
         assertThatThrownBy(() -> evaluator.evaluate(request)).hasMessageContaining("GEMINI_API_KEY");
     }
