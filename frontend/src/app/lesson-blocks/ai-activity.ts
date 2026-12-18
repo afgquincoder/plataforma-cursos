@@ -119,7 +119,9 @@ const CODE_MARK = '=== CÓDIGO ===';
           }
         </button>
         @if (sending()) {
-          <span class="text-xs text-slate-500">Puede tardar unos segundos. Si la IA está ocupada, reintentamos por ti.</span>
+          <span class="text-xs text-slate-500">
+            {{ elapsed() }} s · Suele tardar menos de 15 segundos. Si la IA está ocupada, reintentamos por ti.
+          </span>
         }
       </div>
       @if (error()) {
@@ -152,6 +154,8 @@ export class AiActivity implements OnInit {
   protected code = '';
   protected readonly result = signal<ActivityResult | null>(null);
   protected readonly sending = signal(false);
+  protected readonly elapsed = signal(0);
+  private ticker?: ReturnType<typeof setInterval>;
   protected readonly error = signal('');
   protected readonly runOutput = signal<string | null>(null);
   protected readonly diagramSvg = signal<SafeHtml>('');
@@ -238,16 +242,23 @@ export class AiActivity implements OnInit {
     }
     this.sending.set(true);
     this.error.set('');
+    this.elapsed.set(0);
+    clearInterval(this.ticker);
+    this.ticker = setInterval(() => this.elapsed.update((s) => s + 1), 1000);
+    const stop = () => {
+      clearInterval(this.ticker);
+      this.sending.set(false);
+    };
     this.submitFn()(answer).subscribe({
       next: (r) => {
         this.result.set(r);
         this.sentNow.update((n) => n + 1);
-        this.sending.set(false);
+        stop();
         this.done.emit(r);
       },
       error: (e) => {
         this.error.set(errorMessage(e));
-        this.sending.set(false);
+        stop();
       },
     });
   }

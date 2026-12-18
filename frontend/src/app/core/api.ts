@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, filter, map, switchMap, take, throwError, timeout, timer } from 'rxjs';
 
 import {
   ActivityResult,
@@ -13,6 +13,16 @@ import {
   PublicCourse,
   Stats,
 } from './models';
+
+interface EvaluationJob {
+  id: string;
+  status: 'PENDING' | 'DONE' | 'FAILED';
+  result: ActivityResult | null;
+  error: string | null;
+}
+
+/** Error de negocio de una evaluación (por ejemplo, la IA está saturada). Su mensaje ya está listo para mostrar. */
+export class EvaluationError extends Error {}
 
 /** Cliente de la API REST. Las rutas son relativas: en local las atiende el proxy y en producción Vercel. */
 @Injectable({ providedIn: 'root' })
@@ -39,8 +49,11 @@ export class Api {
     return this.http.post<ActivityResult>(`/api/lessons/${lessonId}/activities/${blockId}/quiz`, { answers });
   }
 
+  /** La IA evalúa en segundo plano: se envía la respuesta y se consulta el resultado hasta que esté listo. */
   evaluate(lessonId: number, blockId: string, answer: string): Observable<ActivityResult> {
-    return this.http.post<ActivityResult>(`/api/lessons/${lessonId}/activities/${blockId}/evaluate`, { answer });
+    return this.http
+      .post<{ jobId: string }>(`/api/lessons/${lessonId}/activities/${blockId}/evaluate`, { answer })
+      .pipe(switchMap(({ jobId }) => this.waitForEvaluation(jobId)));
   }
 
   completeLesson(lessonId: number): Observable<{ completed: boolean; pointsEarned: number }> {
@@ -68,6 +81,24 @@ export class Api {
   }
 
   evaluateMilestone(slug: string, milestoneId: string, answer: string): Observable<ActivityResult> {
-    return this.http.post<ActivityResult>(`/api/projects/${slug}/milestones/${milestoneId}/evaluate`, { answer });
+    return this.http
+      .post<{ jobId: string }>(`/api/projects/${slug}/milestones/${milestoneId}/evaluate`, { answer })
+      .pipe(switchMap(({ jobId }) => this.waitForEvaluation(jobId)));
+  }
+
+  /** Consulta cada 1,5 s; el servidor corta la evaluación a los ~50 s, así que 3 minutos es un margen amplio. */
+  private waitForEvaluation(jobId: string): Observable<ActivityResult> {
+    return timer(1000, 1500).pipe(
+      switchMap(() => this.http.get<EvaluationJob>(`/api/evaluations/${jobId}`)),
+      filter((job) => job.status !== 'PENDING'),
+      take(1),
+      timeout(180_000),
+      switchMap((job) =>
+        job.status === 'DONE' && job.result
+          ? [job.result]
+          : throwError(() => new EvaluationError(job.error ?? 'No pudimos evaluar tu respuesta. Intenta de nuevo.')),
+      ),
+      map((r) => r as ActivityResult),
+    );
   }
 }
