@@ -11,7 +11,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import co.forja.auth.CurrentUser;
-import co.forja.learning.ActivityResult;
+import co.forja.evaluation.EvaluationController;
+import co.forja.evaluation.EvaluationJobs;
 import co.forja.learning.LearningDtos.AnswerSubmission;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
@@ -29,9 +30,11 @@ public class ProjectController {
     }
 
     private final ProjectService service;
+    private final EvaluationJobs jobs;
 
-    public ProjectController(ProjectService service) {
+    public ProjectController(ProjectService service, EvaluationJobs jobs) {
         this.service = service;
+        this.jobs = jobs;
     }
 
     @GetMapping
@@ -51,8 +54,11 @@ public class ProjectController {
     }
 
     @PostMapping("/{slug}/milestones/{milestoneId}/evaluate")
-    public ActivityResult evaluate(@PathVariable String slug, @PathVariable String milestoneId,
-                                   @Valid @RequestBody AnswerSubmission body) {
-        return service.evaluateMilestone(CurrentUser.id(), slug, milestoneId, body.answer());
+    public ResponseEntity<EvaluationController.Accepted> evaluate(@PathVariable String slug, @PathVariable String milestoneId,
+                                                                  @Valid @RequestBody AnswerSubmission body) {
+        long userId = CurrentUser.id();
+        service.checkCanEvaluate(userId, slug, milestoneId);
+        String jobId = jobs.submit(userId, () -> service.evaluateMilestone(userId, slug, milestoneId, body.answer()));
+        return ResponseEntity.accepted().body(new EvaluationController.Accepted(jobId));
     }
 }

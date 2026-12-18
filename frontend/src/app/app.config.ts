@@ -9,7 +9,7 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from 
 
 import { routes } from './app.routes';
 import { Auth } from './core/auth';
-import { sessionInterceptor } from './core/http-errors';
+import { sessionInterceptor, wakeUpRetryInterceptor } from './core/http-errors';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -22,7 +22,7 @@ export const appConfig: ApplicationConfig = {
     // Angular lee la cookie XSRF-TOKEN y envía el encabezado X-XSRF-TOKEN (protección CSRF de Spring Security).
     provideHttpClient(
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
-      withInterceptors([sessionInterceptor]),
+      withInterceptors([wakeUpRetryInterceptor, sessionInterceptor]),
     ),
     provideAppInitializer(() => inject(Auth).init()),
   ],

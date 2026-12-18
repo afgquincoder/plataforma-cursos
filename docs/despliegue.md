@@ -36,7 +36,18 @@ flowchart LR
 
 4. Espera el despliegue y abre `https://forja-api.onrender.com/actuator/health`: debe responder `{"status":"UP"}`.
 
-> El plan gratuito de Render "duerme" el servicio tras 15 minutos sin uso; la primera visita puede tardar ~1 minuto. La interfaz lo explica si ocurre.
+> El plan gratuito de Render "duerme" el servicio tras 15 minutos sin uso y tarda ~1 minuto en despertar. Para evitarlo, el flujo `.github/workflows/mantener-despierto.yml` visita la API cada 10 minutos de 6:00 a. m. a medianoche (hora de Colombia), unas 560 h al mes, dentro de las 750 h gratuitas. Si tu API tiene otra URL, crea la variable `API_URL` en GitHub (**Settings → Secrets and variables → Actions → Variables**). Si aun así el servidor está dormido, la web reintenta sola y muestra un aviso.
+
+### Variables opcionales de la IA
+
+| Variable | Por defecto | Para qué |
+|---|---|---|
+| `GEMINI_MODELS` | `gemini-flash-latest,gemini-flash-lite-latest` | Modelos en orden de preferencia |
+| `GEMINI_THINKING_LEVEL` | `minimal` | `low` o `medium` razonan más pero tardan mucho más |
+| `GEMINI_REQUEST_TIMEOUT` | `30s` | Límite de cada llamada a Gemini |
+| `GEMINI_TOTAL_TIMEOUT` | `50s` | Límite de toda la evaluación, incluidos los reintentos |
+
+En los logs de Render verás `Evaluación con <modelo> lista en N ms` para medir cuánto tarda.
 
 Si Render te asigna otro nombre (por ejemplo `forja-api-xyz`), actualiza la URL en `frontend/vercel.json`.
 

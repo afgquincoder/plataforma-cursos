@@ -2,6 +2,7 @@ package co.forja.learning;
 
 import java.util.List;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -10,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import co.forja.auth.CurrentUser;
+import co.forja.evaluation.EvaluationController;
+import co.forja.evaluation.EvaluationJobs;
 import co.forja.learning.LearningDtos.AnswerSubmission;
 import co.forja.learning.LearningDtos.CompletionResult;
 import co.forja.learning.LearningDtos.CourseDetail;
@@ -25,10 +28,12 @@ public class LearningController {
 
     private final LearningService service;
     private final ProgressRepository progress;
+    private final EvaluationJobs jobs;
 
-    public LearningController(LearningService service, ProgressRepository progress) {
+    public LearningController(LearningService service, ProgressRepository progress, EvaluationJobs jobs) {
         this.service = service;
         this.progress = progress;
+        this.jobs = jobs;
     }
 
     @GetMapping("/courses")
@@ -52,10 +57,14 @@ public class LearningController {
         return service.submitQuiz(CurrentUser.id(), lessonId, blockId, body.answers());
     }
 
+    /** Responde 202 con un id; el resultado se consulta en GET /api/evaluations/{id}. */
     @PostMapping("/lessons/{lessonId}/activities/{blockId}/evaluate")
-    public ActivityResult evaluate(@PathVariable long lessonId, @PathVariable String blockId,
-                                   @Valid @RequestBody AnswerSubmission body) {
-        return service.evaluate(CurrentUser.id(), lessonId, blockId, body.answer());
+    public ResponseEntity<EvaluationController.Accepted> evaluate(@PathVariable long lessonId, @PathVariable String blockId,
+                                                                  @Valid @RequestBody AnswerSubmission body) {
+        long userId = CurrentUser.id();
+        service.checkCanEvaluate(userId, lessonId, blockId);
+        String jobId = jobs.submit(userId, () -> service.evaluate(userId, lessonId, blockId, body.answer()));
+        return ResponseEntity.accepted().body(new EvaluationController.Accepted(jobId));
     }
 
     @PostMapping("/lessons/{lessonId}/complete")

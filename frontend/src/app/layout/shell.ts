@@ -2,6 +2,7 @@ import { Component, effect, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { Auth } from '../core/auth';
+import { ServerStatus } from '../core/server-status';
 import { StatsStore } from '../core/stats-store';
 import { Logo } from '../shared/logo';
 
@@ -55,6 +56,13 @@ import { Logo } from '../shared/logo';
         </nav>
       </header>
 
+      @if (server.waking()) {
+        <div class="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900" role="status">
+          <span class="mr-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-amber-300 border-t-amber-700 align-middle"></span>
+          El servidor está despertando (estuvo inactivo un rato). Esto puede tardar hasta un minuto; seguimos intentando por ti.
+        </div>
+      }
+
       <main class="flex-1">
         <router-outlet />
       </main>
@@ -71,6 +79,7 @@ import { Logo } from '../shared/logo';
 export class Shell {
   protected readonly auth = inject(Auth);
   protected readonly stats = inject(StatsStore);
+  protected readonly server = inject(ServerStatus);
   protected readonly links = [
     { path: '/ruta', label: 'Mi ruta' },
     { path: '/proyectos', label: 'Proyectos' },

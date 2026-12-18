@@ -91,6 +91,15 @@ public class ProjectService {
                 .update();
     }
 
+    /** Validaciones rápidas antes de encolar la evaluación del hito. */
+    public void checkCanEvaluate(long userId, String slug, String milestoneId) {
+        Project project = find(slug);
+        repoUrl(userId, slug).orElseThrow(() -> ApiException.badRequest("Primero elige este proyecto para empezar a trabajar en él."));
+        project.milestones().stream().filter(m -> m.id().equals(milestoneId)).findFirst()
+                .orElseThrow(() -> ApiException.notFound("No encontramos ese hito."));
+        limiter.acquire(userId);
+    }
+
     public ActivityResult evaluateMilestone(long userId, String slug, String milestoneId, String answer) {
         Project project = find(slug);
         String repo = repoUrl(userId, slug)
@@ -100,7 +109,6 @@ public class ProjectService {
         String reference = "Proyecto: " + project.title() + " (" + String.join(", ", project.stack()) + ")\n"
                 + "Repositorio del estudiante: " + (repo.isBlank() ? "(no indicado)" : repo) + "\n"
                 + "Entregables del hito:\n- " + String.join("\n- ", milestone.deliverables());
-        limiter.acquire(userId);
         AiFeedback feedback = evaluator.evaluate(new EvaluationRequest("Hito de proyecto integrador de portafolio",
                 milestone.title(), milestone.description(), milestone.rubric(), reference, answer));
         int points = recorder.record(userId, ref(slug, milestoneId), "proyecto", answer, feedback.score(), feedback.passed(),

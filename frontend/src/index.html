@@ -13,6 +13,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
   </head>
   <body class="bg-slate-50 text-slate-800 antialiased">
-    <app-root></app-root>
+    <app-root>
+      <!-- Se muestra mientras carga la app (Angular lo reemplaza). Útil cuando el servidor está despertando. -->
+      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-family:Inter,system-ui,sans-serif;color:#475569">
+        <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f172a"/><path d="M9 23h14l-2-4H11z" fill="#f59e0b"/><path d="M12 18l4-9 4 9z" fill="#fb923c"/></svg>
+        <p style="margin:0;font-weight:600">Cargando Forja…</p>
+        <p style="margin:0;font-size:14px;max-width:320px;text-align:center">Si el servidor estuvo inactivo, puede tardar hasta un minuto en despertar.</p>
+      </div>
+    </app-root>
   </body>
 </html>
