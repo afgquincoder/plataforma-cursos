@@ -34,7 +34,8 @@ public record ForjaProperties(ZoneId timezone, Security security, Ai ai, Mail ma
                      Duration requestTimeout,
                      Duration totalTimeout,
                      int maxOutputTokens,
-                     int maxEvaluationsPerHour) {
+                     int maxEvaluationsPerHour,
+                     int maxQuestionsPerHour) {
 
         public boolean enabled() {
             return apiKey != null && !apiKey.isBlank();

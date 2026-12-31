@@ -171,7 +171,7 @@ public class LearningService {
         if (!block.isActivity() || block instanceof Block.Quiz) {
             throw ApiException.badRequest("Esa actividad no se evalúa con IA.");
         }
-        limiter.acquire(userId);
+        limiter.acquireEvaluation(userId);
     }
 
     /** Evalúa con IA un ejercicio de código, caso abierto, diagrama o salida de consola. */

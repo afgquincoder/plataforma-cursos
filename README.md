@@ -9,6 +9,7 @@ Plataforma web de cursos con **teoría y práctica integradas**: editor de códi
 - 🧭 **Ruta completa** de 17 cursos en 7 fases: fundamentos, Java profesional (POO, SOLID, patrones de diseño), backend (SQL, REST, Spring Boot, seguridad, arquitectura), frontend (Angular), DevOps (Docker, CI/CD) y empleabilidad.
 - 📖 **Lecciones interactivas**: Markdown con diagramas, quizzes con explicación, editor de código (CodeMirror), editor de diagramas Mermaid con vista previa y casos abiertos.
 - 🧠 **Evaluación con IA (Gemini)** de código, argumentos, diagramas y salidas de consola pegadas desde el IDE local, con reintentos y modelos de respaldo.
+- 💬 **Asistente de dudas** en un botón flotante: explica lo que ya viste y, si preguntas por algo de más adelante, te dice en qué parte de la ruta lo verás.
 - 🚀 **3 proyectos integradores** de portafolio (CitaYa, PlataClara, TiendaBarrio) con 8 hitos evaluados cada uno.
 - 🔥 **Puntos, rachas y ranking.**
 

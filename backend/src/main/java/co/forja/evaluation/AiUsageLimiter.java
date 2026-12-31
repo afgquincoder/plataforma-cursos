@@ -15,7 +15,8 @@ import co.forja.shared.ApiException;
 import co.forja.shared.ForjaProperties;
 
 /**
- * Límite de evaluaciones con IA por usuario (ventana deslizante de 1 hora).
+ * Límite de usos de la IA por usuario (ventana deslizante de 1 hora). Las evaluaciones y las preguntas al
+ * asistente se cuentan aparte: preguntar mucho no impide entregar una actividad.
  * Protege la cuota gratuita de Gemini para que un solo usuario no la agote.
  */
 @Component
@@ -23,25 +24,38 @@ public class AiUsageLimiter {
 
     private static final Duration WINDOW = Duration.ofHours(1);
 
-    private final Map<Long, Deque<Instant>> usage = new ConcurrentHashMap<>();
-    private final int maxPerHour;
+    private record Key(long userId, String use) {
+    }
+
+    private final Map<Key, Deque<Instant>> usage = new ConcurrentHashMap<>();
+    private final int maxEvaluations;
+    private final int maxQuestions;
     private final Clock clock;
 
     public AiUsageLimiter(ForjaProperties properties, Clock clock) {
-        this.maxPerHour = properties.ai().maxEvaluationsPerHour();
+        this.maxEvaluations = properties.ai().maxEvaluationsPerHour();
+        this.maxQuestions = properties.ai().maxQuestionsPerHour();
         this.clock = clock;
     }
 
-    public void acquire(long userId) {
+    public void acquireEvaluation(long userId) {
+        acquire(new Key(userId, "evaluaciones con IA"), maxEvaluations);
+    }
+
+    public void acquireQuestion(long userId) {
+        acquire(new Key(userId, "preguntas al asistente"), maxQuestions);
+    }
+
+    private void acquire(Key key, int maxPerHour) {
         Instant now = clock.instant();
-        Deque<Instant> calls = usage.computeIfAbsent(userId, id -> new ArrayDeque<>());
+        Deque<Instant> calls = usage.computeIfAbsent(key, k -> new ArrayDeque<>());
         synchronized (calls) {
             while (!calls.isEmpty() && calls.peekFirst().isBefore(now.minus(WINDOW))) {
                 calls.pollFirst();
             }
             if (calls.size() >= maxPerHour) {
                 throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,
-                        "Llegaste al límite de " + maxPerHour + " evaluaciones con IA por hora. Tómate un respiro y vuelve en un rato.");
+                        "Llegaste al límite de " + maxPerHour + " " + key.use() + " por hora. Tómate un respiro y vuelve en un rato.");
             }
             calls.addLast(now);
         }

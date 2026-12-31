@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 
 import { Api } from '../../core/api';
+import { AssistantChat } from '../../core/assistant-chat';
 import { errorMessage } from '../../core/http-errors';
 import { ActivityResult, Block, LessonDetail } from '../../core/models';
 import { StatsStore } from '../../core/stats-store';
@@ -86,6 +87,7 @@ export class LessonPage {
   private readonly api = inject(Api);
   private readonly stats = inject(StatsStore);
   private readonly title = inject(Title);
+  private readonly chat = inject(AssistantChat);
 
   readonly courseSlug = input.required<string>();
   readonly lessonSlug = input.required<string>();
@@ -125,6 +127,7 @@ export class LessonPage {
     this.api.lesson(this.courseSlug(), this.lessonSlug()).subscribe({
       next: (l) => {
         this.lesson.set(l);
+        this.chat.lesson.set({ id: l.id, title: l.title });
         this.completed.set(l.completed);
         this.passedIds.set(new Set(Object.entries(l.progress).filter(([, p]) => p.passed).map(([id]) => id)));
         this.title.setTitle(`${l.title} · Forja`);
