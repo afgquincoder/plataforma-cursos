@@ -4,16 +4,18 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 
 import { Api } from '../../core/api';
+import { Draft, Drafts } from '../../core/draft';
 import { errorMessage } from '../../core/http-errors';
 import { ActivityResult, Milestone, ProjectDetail } from '../../core/models';
 import { StatsStore } from '../../core/stats-store';
 import { AiActivity } from '../../lesson-blocks/ai-activity';
+import { DraftBar } from '../../shared/draft-bar';
 import { ErrorBox } from '../../shared/error-box';
 import { Spinner } from '../../shared/spinner';
 
 @Component({
   selector: 'app-project-detail',
-  imports: [RouterLink, FormsModule, AiActivity, Spinner, ErrorBox],
+  imports: [RouterLink, FormsModule, AiActivity, Spinner, ErrorBox, DraftBar],
   template: `
     <section class="mx-auto max-w-4xl px-4 py-10">
       <a routerLink="/proyectos" class="text-sm font-medium text-slate-500 hover:text-slate-800">← Proyectos</a>
@@ -55,9 +57,10 @@ import { Spinner } from '../../shared/spinner';
             <p class="mt-1 text-sm text-slate-600">Crea un repositorio público en GitHub para este proyecto y pega su URL. Puedes agregarlo después.</p>
           }
           <form class="mt-3 flex flex-col gap-2 sm:flex-row" (ngSubmit)="start()">
-            <input class="input" name="repo" [(ngModel)]="repoUrl" placeholder="https://github.com/tu-usuario/{{ p.slug }}" />
+            <input class="input" name="repo" [ngModel]="repo()?.value()" (ngModelChange)="repo()?.edit($event)" placeholder="https://github.com/tu-usuario/{{ p.slug }}" />
             <button class="btn-primary shrink-0" type="submit" [disabled]="saving()">{{ d.started ? 'Guardar' : 'Elegir este proyecto' }}</button>
           </form>
+          @if (repo(); as r) { <app-draft-bar class="mt-2 block" [draft]="r" /> }
           @if (saveError()) { <p class="mt-2 text-sm text-red-600">{{ saveError() }}</p> }
         </div>
 
@@ -71,7 +74,7 @@ import { Spinner } from '../../shared/spinner';
           </ol>
         } @else {
           @for (m of p.milestones; track m.id; let i = $index) {
-            <app-ai-activity kind="proyecto" [blockId]="m.id" [title]="(i + 1) + '. ' + m.title" [points]="m.points ?? 50"
+            <app-ai-activity kind="proyecto" [blockId]="m.id" [draftRef]="'project:' + p.slug + ':' + m.id" [title]="(i + 1) + '. ' + m.title" [points]="m.points ?? 50"
                              [prompt]="milestonePrompt(m)" [progress]="d.progress[m.id] ?? null"
                              [submitFn]="submitFor(m.id)" (done)="onDone($event)" />
           }
@@ -92,7 +95,8 @@ export class ProjectDetailPage {
   protected readonly error = signal('');
   protected readonly saving = signal(false);
   protected readonly saveError = signal('');
-  protected repoUrl = '';
+  private readonly drafts = inject(Drafts);
+  protected readonly repo = signal<Draft | null>(null);
   private readonly submitters = new Map<string, (a: string) => ReturnType<Api['evaluateMilestone']>>();
 
   constructor() {
@@ -103,7 +107,7 @@ export class ProjectDetailPage {
     this.api.project(slug).subscribe({
       next: (d) => {
         this.detail.set(d);
-        this.repoUrl = d.repoUrl ?? '';
+        this.repo.set(this.drafts.open(`project:${slug}:repo`, d.repoUrl ?? ''));
         this.title.setTitle(`${d.project.title} · Forja`);
       },
       error: (e) => this.error.set(errorMessage(e)),
@@ -113,7 +117,7 @@ export class ProjectDetailPage {
   protected start(): void {
     this.saving.set(true);
     this.saveError.set('');
-    this.api.startProject(this.slug(), this.repoUrl.trim()).subscribe({
+    this.api.startProject(this.slug(), (this.repo()?.value() ?? '').trim()).subscribe({
       next: () => {
         this.saving.set(false);
         this.load(this.slug());

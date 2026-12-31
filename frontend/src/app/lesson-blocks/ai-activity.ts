@@ -3,9 +3,11 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 
+import { Draft, Drafts } from '../core/draft';
 import { errorMessage } from '../core/http-errors';
 import { ActivityResult, AiFeedback, BlockProgress } from '../core/models';
 import { CodeEditor } from '../shared/code-editor';
+import { DraftBar } from '../shared/draft-bar';
 import { runJavaScript } from '../shared/js-runner';
 import { MarkdownView } from '../shared/markdown-view';
 import { renderMermaid } from '../shared/markdown';
@@ -13,6 +15,11 @@ import { ActivityFrame } from './activity-frame';
 import { FeedbackPanel } from './feedback-panel';
 
 export type AiKind = 'codigo' | 'caso' | 'diagrama' | 'salida' | 'proyecto';
+
+interface OutputFields {
+  output: string;
+  code: string;
+}
 
 const OUTPUT_MARK = '=== SALIDA DE CONSOLA ===';
 const CODE_MARK = '=== CÓDIGO ===';
@@ -23,7 +30,7 @@ const CODE_MARK = '=== CÓDIGO ===';
  */
 @Component({
   selector: 'app-ai-activity',
-  imports: [FormsModule, ActivityFrame, FeedbackPanel, CodeEditor, MarkdownView],
+  imports: [FormsModule, ActivityFrame, FeedbackPanel, CodeEditor, MarkdownView, DraftBar],
   template: `
     <app-activity-frame [type]="kind()" [title]="title()" [points]="points()"
                         [passed]="passed()" [attempts]="attempts()" [bestScore]="bestScore()">
@@ -47,7 +54,7 @@ const CODE_MARK = '=== CÓDIGO ===';
                 }
               </span>
             </div>
-            <app-code-editor [value]="answer()" (valueChange)="answer.set($event)" [language]="language()" />
+            <app-code-editor [value]="answer()" (valueChange)="draft()?.edit($event)" [language]="language()" />
           </div>
           @if (runOutput() !== null) {
             <pre class="mt-2 max-h-60 overflow-auto rounded-lg bg-slate-950 p-3 font-mono text-xs text-green-300">{{ runOutput() || '(sin salida)' }}</pre>
@@ -74,7 +81,7 @@ const CODE_MARK = '=== CÓDIGO ===';
           <div class="mt-4 grid gap-4 lg:grid-cols-2">
             <div class="overflow-hidden rounded-xl border border-slate-800 bg-[#282c34]">
               <div class="bg-slate-800 px-3 py-1.5 font-mono text-xs text-slate-300">diagrama.mmd (Mermaid)</div>
-              <app-code-editor [value]="answer()" (valueChange)="answer.set($event)" language="text" minHeight="260px" />
+              <app-code-editor [value]="answer()" (valueChange)="draft()?.edit($event)" language="text" minHeight="260px" />
             </div>
             <div class="flex min-h-64 items-center justify-center overflow-auto rounded-xl border border-slate-200 bg-white p-3">
               @if (diagramError()) {
@@ -90,19 +97,19 @@ const CODE_MARK = '=== CÓDIGO ===';
         }
         @case ('salida') {
           <label class="label mt-4" [for]="blockId() + '-out'">Salida de la consola</label>
-          <textarea [id]="blockId() + '-out'" class="input min-h-40 font-mono text-xs" [(ngModel)]="output"
+          <textarea [id]="blockId() + '-out'" class="input min-h-40 font-mono text-xs" [ngModel]="fields().output" (ngModelChange)="editFields({ output: $event })"
                     placeholder="Pega aquí lo que muestra tu terminal…"></textarea>
           <label class="label mt-3" [for]="blockId() + '-code'">Tu código (opcional, ayuda a darte mejor retroalimentación)</label>
-          <textarea [id]="blockId() + '-code'" class="input min-h-28 font-mono text-xs" [(ngModel)]="code"></textarea>
+          <textarea [id]="blockId() + '-code'" class="input min-h-28 font-mono text-xs" [ngModel]="fields().code" (ngModelChange)="editFields({ code: $event })"></textarea>
         }
         @case ('proyecto') {
           <label class="label mt-4" [for]="blockId() + '-p'">Tu entrega</label>
-          <textarea [id]="blockId() + '-p'" class="input min-h-48 font-mono text-xs" [(ngModel)]="output"
+          <textarea [id]="blockId() + '-p'" class="input min-h-48 font-mono text-xs" [ngModel]="answer()" (ngModelChange)="draft()?.edit($event)"
                     placeholder="Explica qué hiciste, pega enlaces a archivos o commits de tu repositorio, salidas de consola y fragmentos de código clave…"></textarea>
         }
         @default {
           <label class="label mt-4" [for]="blockId() + '-txt'">Tu respuesta</label>
-          <textarea [id]="blockId() + '-txt'" class="input min-h-40" [ngModel]="answer()" (ngModelChange)="answer.set($event)"
+          <textarea [id]="blockId() + '-txt'" class="input min-h-40" [ngModel]="answer()" (ngModelChange)="draft()?.edit($event)"
                     placeholder="Argumenta tu decisión con tus propias palabras…"></textarea>
           <p class="mt-1 text-xs" [class]="belowMin() ? 'text-amber-700' : 'text-slate-500'">
             {{ words() }} palabras @if (minWords()) { · mínimo sugerido: {{ minWords() }} }
@@ -123,6 +130,9 @@ const CODE_MARK = '=== CÓDIGO ===';
             {{ elapsed() }} s · Suele tardar menos de 15 segundos. Si la IA está ocupada, reintentamos por ti.
           </span>
         }
+        @if (draft(); as d) {
+          <app-draft-bar class="ml-auto" [draft]="d" />
+        }
       </div>
       @if (error()) {
         <p class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">{{ error() }}</p>
@@ -136,6 +146,8 @@ const CODE_MARK = '=== CÓDIGO ===';
 export class AiActivity implements OnInit {
   readonly kind = input.required<AiKind>();
   readonly blockId = input.required<string>();
+  /** Identifica el borrador en el navegador; debe ser único por actividad. */
+  readonly draftRef = input.required<string>();
   readonly title = input<string | undefined>();
   readonly points = input<number | null | undefined>();
   readonly prompt = input.required<string>();
@@ -149,9 +161,13 @@ export class AiActivity implements OnInit {
   readonly submitFn = input.required<(answer: string) => Observable<ActivityResult>>();
   readonly done = output<ActivityResult>();
 
-  protected readonly answer = signal('');
-  protected output = '';
-  protected code = '';
+  private readonly drafts = inject(Drafts);
+  protected readonly draft = signal<Draft | null>(null);
+  /** Contenido actual. En las actividades de tipo "salida" es un JSON con los dos campos. */
+  protected readonly answer = computed(() => this.draft()?.value() ?? '');
+  protected readonly fields = computed(() =>
+    this.kind() === 'salida' && this.answer() ? (JSON.parse(this.answer()) as OutputFields) : { output: '', code: '' },
+  );
   protected readonly result = signal<ActivityResult | null>(null);
   protected readonly sending = signal(false);
   protected readonly elapsed = signal(0);
@@ -183,15 +199,10 @@ export class AiActivity implements OnInit {
     const p = this.progress();
     const last = p?.lastAnswer ?? null;
     if (this.kind() === 'salida') {
-      if (last) {
-        const [out, codePart] = last.replace(OUTPUT_MARK, '').split(CODE_MARK);
-        this.output = out.trim();
-        this.code = (codePart ?? '').trim();
-      }
-    } else if (this.kind() === 'proyecto') {
-      this.output = last ?? '';
+      const [out, codePart] = (last ?? '').replace(OUTPUT_MARK, '').split(CODE_MARK);
+      this.openDraft(JSON.stringify({ output: out.trim(), code: (codePart ?? '').trim() }));
     } else {
-      this.answer.set(last ?? this.starter() ?? '');
+      this.openDraft(last ?? this.starter() ?? '');
     }
     if (p?.lastFeedback) {
       try {
@@ -203,13 +214,21 @@ export class AiActivity implements OnInit {
     }
   }
 
+  private openDraft(original: string): void {
+    this.draft.set(this.drafts.open(this.draftRef(), original));
+  }
+
+  protected editFields(change: Partial<OutputFields>): void {
+    this.draft()?.edit(JSON.stringify({ ...this.fields(), ...change }));
+  }
+
   protected canSubmit(): boolean {
-    if (this.kind() === 'salida' || this.kind() === 'proyecto') return this.output.trim().length > 0;
+    if (this.kind() === 'salida') return this.fields().output.trim().length > 0;
     return this.answer().trim().length > 0;
   }
 
   protected reset(): void {
-    this.answer.set(this.starter() ?? '');
+    this.draft()?.replace(this.starter() ?? '');
     this.runOutput.set(null);
   }
 
@@ -234,11 +253,13 @@ export class AiActivity implements OnInit {
   }
 
   protected submit(): void {
-    let answer = this.answer();
+    const sent = this.answer();
+    let answer = sent;
     if (this.kind() === 'salida') {
-      answer = `${OUTPUT_MARK}\n${this.output.trim()}` + (this.code.trim() ? `\n\n${CODE_MARK}\n${this.code.trim()}` : '');
+      const { output, code } = this.fields();
+      answer = `${OUTPUT_MARK}\n${output.trim()}` + (code.trim() ? `\n\n${CODE_MARK}\n${code.trim()}` : '');
     } else if (this.kind() === 'proyecto') {
-      answer = this.output.trim();
+      answer = sent.trim();
     }
     this.sending.set(true);
     this.error.set('');
@@ -252,6 +273,7 @@ export class AiActivity implements OnInit {
     this.submitFn()(answer).subscribe({
       next: (r) => {
         this.result.set(r);
+        this.draft()?.markSent(sent);
         this.sentNow.update((n) => n + 1);
         stop();
         this.done.emit(r);

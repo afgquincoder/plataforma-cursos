@@ -1,13 +1,15 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 
 import { Api } from '../core/api';
+import { Draft, Drafts } from '../core/draft';
 import { errorMessage } from '../core/http-errors';
 import { ActivityResult, BlockProgress, Question } from '../core/models';
+import { DraftBar } from '../shared/draft-bar';
 import { ActivityFrame } from './activity-frame';
 
 @Component({
   selector: 'app-quiz-activity',
-  imports: [ActivityFrame],
+  imports: [ActivityFrame, DraftBar],
   template: `
     <app-activity-frame type="quiz" [title]="title()" [points]="points() ?? 10"
                         [passed]="(progress()?.passed ?? false) || (result()?.passed ?? false)"
@@ -46,11 +48,14 @@ import { ActivityFrame } from './activity-frame';
           </span>
         }
         @if (error()) { <span class="text-sm text-red-600">{{ error() }}</span> }
+        @if (draft(); as d) {
+          <app-draft-bar class="ml-auto" [draft]="d" originalLabel="Borrar selección" />
+        }
       </div>
     </app-activity-frame>
   `,
 })
-export class QuizActivity {
+export class QuizActivity implements OnInit {
   private readonly api = inject(Api);
   readonly lessonId = input.required<number>();
   readonly blockId = input.required<string>();
@@ -60,22 +65,34 @@ export class QuizActivity {
   readonly progress = input<BlockProgress | null>(null);
   readonly done = output<ActivityResult>();
 
-  protected readonly answers = signal<(number | null)[]>([]);
+  private readonly drafts = inject(Drafts);
+  protected readonly draft = signal<Draft | null>(null);
+  /** Se guarda el texto elegido por pregunta, no su posición: así el borrador resiste cambios de orden. */
+  private readonly chosen = computed(() => JSON.parse(this.draft()?.value() ?? '{}') as Record<string, string>);
+  protected readonly answers = computed(() =>
+    this.questions().map((q) => {
+      const i = q.options.indexOf(this.chosen()[q.prompt]);
+      return i < 0 ? null : i;
+    }),
+  );
   protected readonly result = signal<ActivityResult | null>(null);
   protected readonly sending = signal(false);
   protected readonly error = signal('');
   protected readonly sentNow = signal(0);
   protected readonly max = Math.max;
 
+  ngOnInit(): void {
+    this.draft.set(this.drafts.open(`lesson:${this.lessonId()}:${this.blockId()}`, '{}'));
+  }
+
   protected choose(q: number, option: number): void {
-    const next = [...this.answers()];
-    next[q] = option;
-    this.answers.set(next);
+    const { prompt, options } = this.questions()[q];
+    this.draft()?.replace(JSON.stringify({ ...this.chosen(), [prompt]: options[option] }));
   }
 
   protected complete(): boolean {
     const a = this.answers();
-    return this.questions().every((_, i) => a[i] !== undefined && a[i] !== null);
+    return this.questions().every((_, i) => a[i] !== null);
   }
 
   protected optionClass(q: number, o: number): string {
