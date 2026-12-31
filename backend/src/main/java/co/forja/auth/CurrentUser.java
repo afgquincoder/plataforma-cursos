@@ -1,5 +1,7 @@
 package co.forja.auth;
 
+import java.time.Instant;
+
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -14,9 +16,18 @@ public final class CurrentUser {
     }
 
     public static long id() {
+        return Long.parseLong(jwt().getSubject());
+    }
+
+    /** El token solo se emite al escribir la contraseña, así que su fecha de emisión es la última vez que se escribió. */
+    public static Instant passwordTypedAt() {
+        return jwt().getIssuedAt();
+    }
+
+    private static Jwt jwt() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof Jwt jwt) {
-            return Long.parseLong(jwt.getSubject());
+            return jwt;
         }
         throw new ApiException(HttpStatus.UNAUTHORIZED, "Debes iniciar sesión.");
     }

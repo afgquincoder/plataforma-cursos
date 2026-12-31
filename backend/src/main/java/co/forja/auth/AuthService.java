@@ -1,5 +1,7 @@
 package co.forja.auth;
 
+import java.time.Instant;
+
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -9,6 +11,7 @@ import co.forja.auth.AuthDtos.LoginRequest;
 import co.forja.auth.AuthDtos.RegisterRequest;
 import co.forja.auth.AuthDtos.SessionUser;
 import co.forja.shared.ApiException;
+import co.forja.shared.ForjaProperties;
 import co.forja.user.AppUser;
 import co.forja.user.AppUserRepository;
 
@@ -18,11 +21,14 @@ public class AuthService {
     private final AppUserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final LoginAttemptLimiter limiter;
+    private final ForjaProperties properties;
 
-    public AuthService(AppUserRepository users, PasswordEncoder passwordEncoder, LoginAttemptLimiter limiter) {
+    public AuthService(AppUserRepository users, PasswordEncoder passwordEncoder, LoginAttemptLimiter limiter,
+                       ForjaProperties properties) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.limiter = limiter;
+        this.properties = properties;
     }
 
     @Transactional
@@ -49,12 +55,13 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
-    public SessionUser me(long userId) {
-        return users.findById(userId).map(AuthService::toSession)
+    public SessionUser me(long userId, Instant passwordTypedAt) {
+        return users.findById(userId).map(u -> toSession(u, passwordTypedAt))
                 .orElseThrow(() -> ApiException.notFound("Usuario no encontrado"));
     }
 
-    static SessionUser toSession(AppUser u) {
-        return new SessionUser(u.getId(), u.getDisplayName(), u.getEmail(), u.getRole().name());
+    SessionUser toSession(AppUser u, Instant passwordTypedAt) {
+        return new SessionUser(u.getId(), u.getDisplayName(), u.getEmail(), u.getRole().name(),
+                passwordTypedAt.plus(properties.security().passwordCheckEvery()));
     }
 }

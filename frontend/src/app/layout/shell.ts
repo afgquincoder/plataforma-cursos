@@ -5,10 +5,11 @@ import { Auth } from '../core/auth';
 import { ServerStatus } from '../core/server-status';
 import { StatsStore } from '../core/stats-store';
 import { Logo } from '../shared/logo';
+import { PasswordCheck } from './password-check';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, PasswordCheck],
   template: `
     <div class="flex min-h-screen flex-col">
       <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
@@ -73,6 +74,8 @@ import { Logo } from '../shared/logo';
           <p>Hecho con Java, Spring Boot y Angular.</p>
         </div>
       </footer>
+
+      <app-password-check />
     </div>
   `,
 })

@@ -1,5 +1,7 @@
 package co.forja.auth;
 
+import java.time.Instant;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -21,6 +23,7 @@ public final class AuthDtos {
             @NotBlank(message = "Escribe tu contraseña") String password) {
     }
 
-    public record SessionUser(long id, String name, String email, String role) {
+    /** {@code passwordDueAt}: desde cuándo la web debe pedir de nuevo la contraseña (sin cerrar la sesión). */
+    public record SessionUser(long id, String name, String email, String role, Instant passwordDueAt) {
     }
 }

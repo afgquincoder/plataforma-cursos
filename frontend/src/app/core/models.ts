@@ -5,6 +5,8 @@ export interface SessionUser {
   name: string;
   email: string;
   role: string;
+  /** Fecha ISO desde la que toca volver a escribir la contraseña (la sesión sigue abierta). */
+  passwordDueAt: string;
 }
 
 export interface CourseSummary {
