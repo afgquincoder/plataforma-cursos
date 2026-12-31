@@ -50,6 +50,12 @@ class ApiIntegrationTest {
     ForjaProperties properties;
 
     @Test
+    void laDocumentacionDeLaApiEstaCerradaPorDefecto() throws Exception {
+        mvc.perform(get("/api/docs")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/docs/ui")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void flujoCompletoDeEstudiante() throws Exception {
         String email = "estudiante" + System.nanoTime() + "@prueba.co";
         Cookie session = mvc.perform(post("/api/auth/register").with(csrf())

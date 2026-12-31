@@ -48,9 +48,12 @@ management:
         enabled: true
 
 springdoc:
+  # Cerrada por defecto: en producción no se publica el mapa de la API. En local la activa docker-compose.yml.
   api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
     path: /api/docs
   swagger-ui:
+    enabled: ${API_DOCS_ENABLED:false}
     path: /api/docs/ui
 
 forja:
