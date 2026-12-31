@@ -1,5 +1,7 @@
 package co.forja.auth;
 
+import java.time.Clock;
+
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,11 +25,13 @@ public class AuthController {
     private final AuthService authService;
     private final TokenService tokenService;
     private final AuthCookies cookies;
+    private final Clock clock;
 
-    public AuthController(AuthService authService, TokenService tokenService, AuthCookies cookies) {
+    public AuthController(AuthService authService, TokenService tokenService, AuthCookies cookies, Clock clock) {
         this.authService = authService;
         this.tokenService = tokenService;
         this.cookies = cookies;
+        this.clock = clock;
     }
 
     /** Entrega el token CSRF (también queda en la cookie XSRF-TOKEN que Angular lee automáticamente). */
@@ -54,13 +58,13 @@ public class AuthController {
 
     @GetMapping("/me")
     public SessionUser me() {
-        return authService.me(CurrentUser.id());
+        return authService.me(CurrentUser.id(), CurrentUser.passwordTypedAt());
     }
 
     private ResponseEntity<SessionUser> withSession(HttpStatus status, AppUser user) {
         String token = tokenService.issue(user);
         return ResponseEntity.status(status)
                 .header(HttpHeaders.SET_COOKIE, cookies.session(token).toString())
-                .body(AuthService.toSession(user));
+                .body(authService.toSession(user, clock.instant()));
     }
 }

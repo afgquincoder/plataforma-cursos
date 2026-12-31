@@ -20,7 +20,7 @@ describe('Auth', () => {
     auth.login('ana@correo.co', 'secreta123').subscribe();
     const req = http.expectOne('/api/auth/login');
     expect(req.request.method).toBe('POST');
-    req.flush({ id: 1, name: 'Ana', email: 'ana@correo.co', role: 'STUDENT' });
+    req.flush({ id: 1, name: 'Ana', email: 'ana@correo.co', role: 'STUDENT', passwordDueAt: '2026-01-04T00:00:00Z' });
     expect(auth.isLoggedIn()).toBe(true);
     expect(auth.user()?.name).toBe('Ana');
   });

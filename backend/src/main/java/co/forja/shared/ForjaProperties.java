@@ -13,7 +13,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "forja")
 public record ForjaProperties(ZoneId timezone, Security security, Ai ai) {
 
-    public record Security(String jwtSecret, Duration tokenTtl, boolean cookieSecure, List<String> corsAllowedOrigins) {
+    public record Security(String jwtSecret, Duration tokenTtl, Duration passwordCheckEvery,
+                           boolean cookieSecure, List<String> corsAllowedOrigins) {
     }
 
     public record Ai(String apiKey,
