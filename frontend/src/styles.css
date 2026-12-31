@@ -63,6 +63,8 @@
 
 .cm-editor { @apply rounded-b-xl text-sm; }
 .cm-editor, .lesson-prose code { font-variant-ligatures: none; }
+/* Un código en línea muy largo se parte en vez de ensanchar la página en el celular. */
+.lesson-prose { overflow-wrap: break-word; }
 .cm-editor.cm-focused { outline: none; }
 .lesson-prose blockquote p:first-of-type::before,
 .lesson-prose blockquote p:last-of-type::after {

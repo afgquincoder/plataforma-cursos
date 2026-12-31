@@ -38,7 +38,7 @@ docker compose up --build
 - Web: http://localhost:8081
 - API (Swagger): http://localhost:8080/api/docs/ui
 
-Desarrollo sin Docker: PostgreSQL local (base, usuario y clave `cursos`), luego `cd backend && mvn spring-boot:run` y `cd frontend && npm install && npm start` (http://localhost:4200).
+Desarrollo sin Docker: PostgreSQL local (base, usuario y clave `cursos`), luego `cd backend && mvn spring-boot:run` (con `API_DOCS_ENABLED=true` si quieres Swagger) y `cd frontend && npm install && npm start` (http://localhost:4200).
 
 ## Pruebas
 
