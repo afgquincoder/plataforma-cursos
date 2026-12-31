@@ -108,7 +108,7 @@ export class LessonPage {
     return total ? (100 * (total - this.pendingActivities())) / total : 0;
   });
 
-  private readonly submitters = new Map<string, (answer: string) => ReturnType<Api['evaluate']>>();
+  private readonly submitters = new Map<string, (answer: string, execution?: string) => ReturnType<Api['evaluate']>>();
 
   constructor() {
     effect(() => {
@@ -137,7 +137,7 @@ export class LessonPage {
   protected submitFor(blockId: string) {
     let fn = this.submitters.get(blockId);
     if (!fn) {
-      fn = (answer: string) => this.api.evaluate(this.lesson()!.id, blockId, answer);
+      fn = (answer: string, execution?: string) => this.api.evaluate(this.lesson()!.id, blockId, answer, execution);
       this.submitters.set(blockId, fn);
     }
     return fn;

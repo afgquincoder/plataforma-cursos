@@ -5,6 +5,7 @@ import { Draft, Drafts } from '../core/draft';
 import { errorMessage } from '../core/http-errors';
 import { ActivityResult, BlockProgress, Question } from '../core/models';
 import { DraftBar } from '../shared/draft-bar';
+import { shuffledIndexes } from '../shared/shuffle';
 import { ActivityFrame } from './activity-frame';
 
 @Component({
@@ -21,12 +22,12 @@ import { ActivityFrame } from './activity-frame';
           <li>
             <p class="font-medium text-slate-900">{{ qi + 1 }}. {{ q.prompt }}</p>
             <div class="mt-3 grid gap-2" role="radiogroup" [attr.aria-label]="q.prompt">
-              @for (opt of q.options; track $index; let oi = $index) {
+              @for (oi of order()[qi]; track oi) {
                 <label class="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2 text-sm transition"
                        [class]="optionClass(qi, oi)">
                   <input type="radio" class="mt-0.5 accent-brand-600" [name]="blockId() + '-' + qi"
                          [checked]="answers()[qi] === oi" (change)="choose(qi, oi)" />
-                  <span>{{ opt }}</span>
+                  <span>{{ q.options[oi] }}</span>
                 </label>
               }
             </div>
@@ -75,6 +76,8 @@ export class QuizActivity implements OnInit {
       return i < 0 ? null : i;
     }),
   );
+  /** Orden en que se muestran las opciones (cambia cada vez que se abre la lección); las respuestas usan la posición original. */
+  protected readonly order = computed(() => this.questions().map((q) => shuffledIndexes(q.options.length)));
   protected readonly result = signal<ActivityResult | null>(null);
   protected readonly sending = signal(false);
   protected readonly error = signal('');

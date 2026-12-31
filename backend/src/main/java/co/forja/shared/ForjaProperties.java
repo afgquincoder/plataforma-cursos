@@ -11,10 +11,17 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * Los secretos llegan por variables de entorno; nunca se escriben en el repositorio.
  */
 @ConfigurationProperties(prefix = "forja")
-public record ForjaProperties(ZoneId timezone, Security security, Ai ai) {
+public record ForjaProperties(ZoneId timezone, Security security, Ai ai, Mail mail) {
 
     public record Security(String jwtSecret, Duration tokenTtl, Duration passwordCheckEvery,
                            boolean cookieSecure, List<String> corsAllowedOrigins) {
+    }
+
+    public record Mail(String apiKey, String from, String baseUrl) {
+
+        public boolean enabled() {
+            return apiKey != null && !apiKey.isBlank() && from != null && !from.isBlank();
+        }
     }
 
     public record Ai(String apiKey,

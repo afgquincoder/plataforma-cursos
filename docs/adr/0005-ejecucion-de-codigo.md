@@ -1,6 +1,6 @@
 # ADR 0005: Java se evalúa con IA y se ejecuta en el IDE local (v1)
 
-- **Estado:** aceptada (2026-12-14)
+- **Estado:** reemplazada para Java por el [ADR 0007](0007-java-en-el-navegador.md) (2026-12-31); vigente para JavaScript
 
 ## Contexto
 Ejecutar código Java arbitrario en el servidor es un riesgo serio (podría leer variables de entorno con secretos) y el hosting gratuito no permite *sandboxes* robustos. Ejecutar Java en el navegador (CheerpJ, TeaVM) es pesado y tiene licencias o limitaciones.

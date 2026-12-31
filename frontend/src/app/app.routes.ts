@@ -11,6 +11,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', canActivate: [guestGuard], loadComponent: () => import('./pages/landing/landing').then((m) => m.Landing) },
       { path: 'ingresar', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/login').then((m) => m.Login), title: 'Ingresar · Forja' },
       { path: 'registro', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/register').then((m) => m.Register), title: 'Crear cuenta · Forja' },
+      { path: 'recuperar', loadComponent: () => import('./pages/auth/recover').then((m) => m.Recover), title: 'Recuperar contraseña · Forja' },
       { path: 'ruta', canActivate: [authGuard], loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard), title: 'Mi ruta · Forja' },
       { path: 'cursos/:courseSlug', canActivate: [authGuard], loadComponent: () => import('./pages/course/course').then((m) => m.CoursePage) },
       { path: 'cursos/:courseSlug/:lessonSlug', canActivate: [authGuard], loadComponent: () => import('./pages/lesson/lesson').then((m) => m.LessonPage) },

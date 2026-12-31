@@ -2,6 +2,7 @@ package co.forja.auth;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.function.Predicate;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -26,8 +27,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtCookieAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtDecoder decoder;
+    private final Predicate<Jwt> stillValid;
 
-    public JwtCookieAuthenticationFilter(JwtDecoder decoder) {
+    public JwtCookieAuthenticationFilter(JwtDecoder decoder, Predicate<Jwt> stillValid) {
+        this.stillValid = stillValid;
         this.decoder = decoder;
     }
 
@@ -38,6 +41,9 @@ public class JwtCookieAuthenticationFilter extends OncePerRequestFilter {
         if (token != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
                 Jwt jwt = decoder.decode(token);
+                if (!stillValid.test(jwt)) {
+                    throw new JwtException("Sesión cerrada por cambio de contraseña");
+                }
                 String role = jwt.getClaimAsString("role");
                 JwtAuthenticationToken auth = new JwtAuthenticationToken(jwt,
                         List.of(new SimpleGrantedAuthority("ROLE_" + (role == null ? "STUDENT" : role))), jwt.getSubject());

@@ -17,6 +17,10 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: BREVO_API_KEY
+        sync: false   # correos para recuperar la contraseña
+      - key: MAIL_FROM
+        sync: false   # remitente verificado en Brevo
       - key: JWT_SECRET
         generateValue: true
       - key: COOKIE_SECURE

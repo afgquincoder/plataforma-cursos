@@ -36,6 +36,7 @@ import { errorMessage } from '../core/http-errors';
         </form>
         <div class="mt-4 flex justify-between text-sm">
           <button type="button" class="text-slate-500 underline" (click)="auth.logout()">Cerrar sesión</button>
+          <button type="button" class="text-slate-500 underline" (click)="recover()">La olvidé</button>
           @if (error()) {
             <button type="button" class="text-slate-500 underline" (click)="postpone()">Seguir por ahora</button>
           }
@@ -46,17 +47,18 @@ import { errorMessage } from '../core/http-errors';
 })
 export class PasswordCheck {
   protected readonly auth = inject(Auth);
+  private readonly router = inject(Router);
 
   protected readonly due = signal(false);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
-  /** Salida para quien la olvidó (aún no hay recuperación): vuelve a preguntar al abrir la app de nuevo. */
+  /** Salida para quien no la recuerda en el momento: vuelve a preguntar al abrir la app de nuevo. */
   private postponed = false;
 
   constructor() {
     merge(
-      inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd)),
+      this.router.events.pipe(filter((e) => e instanceof NavigationEnd)),
       fromEvent(document, 'visibilitychange'),
     )
       .pipe(takeUntilDestroyed())
@@ -92,6 +94,11 @@ export class PasswordCheck {
   protected postpone(): void {
     this.postponed = true;
     this.close();
+  }
+
+  protected recover(): void {
+    this.postpone();
+    this.router.navigateByUrl('/recuperar');
   }
 
   private close(): void {

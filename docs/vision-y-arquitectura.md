@@ -16,7 +16,7 @@
 |---|---|---|
 | Teoría (Markdown + diagramas Mermaid) | Navegador | — |
 | Quiz | Navegador | Automático, con explicación por pregunta |
-| Ejercicio de código (Java, JavaScript) | Editor web (CodeMirror). JavaScript se ejecuta en un Web Worker aislado | IA con rúbrica |
+| Ejercicio de código (Java, JavaScript) | Editor web (CodeMirror). Java y JavaScript se ejecutan en un Web Worker aislado | IA con rúbrica y la salida real |
 | Caso abierto | Navegador (texto argumentado) | IA con rúbrica |
 | Diagrama | Editor Mermaid con vista previa en vivo | IA con rúbrica |
 | Práctica local | IDE, terminal, Docker del estudiante; pega salida y código | IA con rúbrica |
@@ -37,7 +37,6 @@ Incluido:
 
 Fuera de la v1 (siguientes versiones):
 
-- Ejecución real de Java en el navegador o en un *sandbox* (hoy la IA revisa el código y el estudiante lo corre en su IDE).
 - Resto de cursos de la ruta (se agregarán por lotes, empezando por Git y POO).
 - Panel de administración para editar contenido desde la web (hoy el contenido vive en el repositorio).
 - Repaso espaciado, insignias y recordatorios por correo.
@@ -127,3 +126,5 @@ sequenceDiagram
 - [ADR 0004: Sesión con JWT en cookie HttpOnly y mismo origen](adr/0004-sesion-con-cookie.md)
 - [ADR 0005: Java se evalúa con IA y se ejecuta en el IDE local (v1)](adr/0005-ejecucion-de-codigo.md)
 - [ADR 0006: Borradores en el navegador](adr/0006-borradores-en-el-navegador.md)
+- [ADR 0007: Java se compila y ejecuta en el navegador](adr/0007-java-en-el-navegador.md)
+- [ADR 0008: Recuperar la contraseña con un código por correo](adr/0008-recuperar-contrasena.md)

@@ -2,6 +2,7 @@ import { Component, effect, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { Auth } from '../core/auth';
+import { KeepAwake } from '../core/keep-awake';
 import { ServerStatus } from '../core/server-status';
 import { StatsStore } from '../core/stats-store';
 import { Logo } from '../shared/logo';
@@ -90,6 +91,7 @@ export class Shell {
   ];
 
   constructor() {
+    inject(KeepAwake).start();
     effect(() => {
       if (this.auth.isLoggedIn()) {
         this.stats.refresh();

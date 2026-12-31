@@ -50,9 +50,9 @@ export class Api {
   }
 
   /** La IA evalúa en segundo plano: se envía la respuesta y se consulta el resultado hasta que esté listo. */
-  evaluate(lessonId: number, blockId: string, answer: string): Observable<ActivityResult> {
+  evaluate(lessonId: number, blockId: string, answer: string, execution?: string): Observable<ActivityResult> {
     return this.http
-      .post<{ jobId: string }>(`/api/lessons/${lessonId}/activities/${blockId}/evaluate`, { answer })
+      .post<{ jobId: string }>(`/api/lessons/${lessonId}/activities/${blockId}/evaluate`, { answer, execution })
       .pipe(switchMap(({ jobId }) => this.waitForEvaluation(jobId)));
   }
 

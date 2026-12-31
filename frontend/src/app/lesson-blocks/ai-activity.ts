@@ -8,6 +8,7 @@ import { errorMessage } from '../core/http-errors';
 import { ActivityResult, AiFeedback, BlockProgress } from '../core/models';
 import { CodeEditor } from '../shared/code-editor';
 import { DraftBar } from '../shared/draft-bar';
+import { runJava } from '../shared/java-runner';
 import { runJavaScript } from '../shared/js-runner';
 import { MarkdownView } from '../shared/markdown-view';
 import { renderMermaid } from '../shared/markdown';
@@ -23,6 +24,7 @@ interface OutputFields {
 
 const OUTPUT_MARK = '=== SALIDA DE CONSOLA ===';
 const CODE_MARK = '=== CÓDIGO ===';
+const MAX_EXECUTION = 4000;
 
 /**
  * Actividad evaluada por la IA: ejercicio de código, caso abierto, diagrama Mermaid,
@@ -49,19 +51,24 @@ const CODE_MARK = '=== CÓDIGO ===';
               <span class="font-mono">{{ language() === 'java' ? 'Main.java' : 'main.js' }}</span>
               <span class="flex gap-2">
                 <button type="button" class="rounded px-2 py-0.5 hover:bg-slate-700" (click)="reset()">Reiniciar</button>
-                @if (language() === 'javascript') {
-                  <button type="button" class="rounded bg-green-600 px-2 py-0.5 font-semibold text-white hover:bg-green-500" (click)="run()">▶ Ejecutar</button>
+                @if (canRun()) {
+                  <button type="button" class="rounded bg-green-600 px-2 py-0.5 font-semibold text-white hover:bg-green-500 disabled:opacity-60"
+                          [disabled]="running()" (click)="run()">{{ running() ? 'Ejecutando…' : '▶ Ejecutar' }}</button>
                 }
               </span>
             </div>
             <app-code-editor [value]="answer()" (valueChange)="draft()?.edit($event)" [language]="language()" />
           </div>
+          @if (needsInput()) {
+            <label class="label mt-3" [for]="blockId() + '-in'">Datos que escribirías en el teclado (uno por línea)</label>
+            <textarea [id]="blockId() + '-in'" class="input min-h-16 font-mono text-xs" [ngModel]="stdin()" (ngModelChange)="stdin.set($event)"></textarea>
+          }
           @if (runOutput() !== null) {
             <pre class="mt-2 max-h-60 overflow-auto rounded-lg bg-slate-950 p-3 font-mono text-xs text-green-300">{{ runOutput() || '(sin salida)' }}</pre>
           }
           @if (language() === 'java') {
             <p class="mt-2 text-xs text-slate-500">
-              💡 La IA revisa tu código como lo haría un mentor. Si quieres verlo correr, cópialo en tu IDE (IntelliJ) y ejecútalo.
+              💡 Ejecuta tu código aquí mismo para probarlo. La primera vez descarga el motor de Java (unos 8 MB). Al evaluar, la IA también ve lo que imprimió.
             </p>
           }
           @if (expectedOutput()) {
@@ -120,7 +127,8 @@ const CODE_MARK = '=== CÓDIGO ===';
       <div class="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" class="btn-primary" (click)="submit()" [disabled]="sending() || !canSubmit()">
           @if (sending()) {
-            <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span> Evaluando con IA…
+            <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
+            {{ running() ? 'Ejecutando tu código…' : 'Evaluando con IA…' }}
           } @else {
             🧠 {{ result() ? 'Evaluar de nuevo' : 'Evaluar con IA' }}
           }
@@ -158,7 +166,7 @@ export class AiActivity implements OnInit {
   readonly steps = input<string[] | undefined>();
   readonly minWords = input<number | undefined>();
   readonly progress = input<BlockProgress | null>(null);
-  readonly submitFn = input.required<(answer: string) => Observable<ActivityResult>>();
+  readonly submitFn = input.required<(answer: string, execution?: string) => Observable<ActivityResult>>();
   readonly done = output<ActivityResult>();
 
   private readonly drafts = inject(Drafts);
@@ -174,6 +182,12 @@ export class AiActivity implements OnInit {
   private ticker?: ReturnType<typeof setInterval>;
   protected readonly error = signal('');
   protected readonly runOutput = signal<string | null>(null);
+  protected readonly running = signal(false);
+  protected readonly stdin = signal('');
+  protected readonly canRun = computed(() => this.kind() === 'codigo' && ['java', 'javascript'].includes(this.language()));
+  protected readonly needsInput = computed(() => this.language() === 'java' && /\bSystem\.in\b/.test(this.answer()));
+  /** Última ejecución: evita repetirla al evaluar si el código no cambió. */
+  private lastRun: { code: string; output: string } | null = null;
   protected readonly diagramSvg = signal<SafeHtml>('');
   private readonly sanitizer = inject(DomSanitizer);
   protected readonly diagramError = signal('');
@@ -233,9 +247,26 @@ export class AiActivity implements OnInit {
   }
 
   protected async run(): Promise<void> {
-    this.runOutput.set('Ejecutando…');
-    const { output, error } = await runJavaScript(this.answer());
-    this.runOutput.set(error ? `${output}\n❌ ${error}`.trim() : output);
+    const code = this.answer();
+    this.running.set(true);
+    this.lastRun = null;
+    try {
+      const { output, error } = this.language() === 'java' ? await runJava(code, this.stdin()) : await runJavaScript(code);
+      const text = error ? `${output.trimEnd()}\n❌ ${error}`.trim() : output;
+      this.lastRun = { code, output: text };
+      this.runOutput.set(text);
+    } catch {
+      this.runOutput.set('No se pudo ejecutar aquí. Actualiza tu navegador o prueba el código en tu IDE; igual puedes evaluarlo con la IA.');
+    } finally {
+      this.running.set(false);
+    }
+  }
+
+  /** Salida real del código enviado, para que la IA no tenga que adivinar si compila. */
+  private async execution(code: string): Promise<string | undefined> {
+    if (!this.canRun()) return undefined;
+    if (this.lastRun?.code !== code && !this.needsInput()) await this.run();
+    return this.lastRun?.code === code ? (this.lastRun.output || '(sin salida)').slice(0, MAX_EXECUTION) : undefined;
   }
 
   private async preview(source: string): Promise<void> {
@@ -252,7 +283,7 @@ export class AiActivity implements OnInit {
     }
   }
 
-  protected submit(): void {
+  protected async submit(): Promise<void> {
     const sent = this.answer();
     let answer = sent;
     if (this.kind() === 'salida') {
@@ -270,7 +301,9 @@ export class AiActivity implements OnInit {
       clearInterval(this.ticker);
       this.sending.set(false);
     };
-    this.submitFn()(answer).subscribe({
+    const execution = await this.execution(sent);
+    this.elapsed.set(0);
+    this.submitFn()(answer, execution).subscribe({
       next: (r) => {
         this.result.set(r);
         this.draft()?.markSent(sent);

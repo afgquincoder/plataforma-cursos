@@ -25,6 +25,8 @@ services:
       DATABASE_PASSWORD: cursos
       JWT_SECRET: ${JWT_SECRET:-secreto-local-de-desarrollo-con-mas-de-32-caracteres}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     ports:
       - "8080:8080"
     depends_on:

@@ -3,6 +3,7 @@ name: Mantener el servidor despierto
 # Render (plan gratuito) apaga la API tras 15 minutos sin tráfico y tarda ~1 minuto en despertar,
 # lo que causaba errores 502. Este flujo la visita cada 10 minutos de 6:00 a. m. a medianoche (hora de Colombia).
 # Son ~18 h/día (≈560 h/mes), por debajo de las 750 h gratuitas de Render.
+# Es solo un respaldo: GitHub lo ejecuta de 4 a 6 veces al día, no cada 10 minutos (ver docs/despliegue.md).
 # Nota: GitHub pausa los flujos programados si el repositorio pasa 60 días sin actividad.
 
 on:

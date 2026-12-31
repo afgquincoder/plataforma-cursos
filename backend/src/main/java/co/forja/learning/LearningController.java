@@ -63,7 +63,7 @@ public class LearningController {
                                                                   @Valid @RequestBody AnswerSubmission body) {
         long userId = CurrentUser.id();
         service.checkCanEvaluate(userId, lessonId, blockId);
-        String jobId = jobs.submit(userId, () -> service.evaluate(userId, lessonId, blockId, body.answer()));
+        String jobId = jobs.submit(userId, () -> service.evaluate(userId, lessonId, blockId, body.answer(), body.execution()));
         return ResponseEntity.accepted().body(new EvaluationController.Accepted(jobId));
     }
 
