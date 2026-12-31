@@ -26,18 +26,21 @@ import co.forja.shared.ForjaProperties;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder jwtDecoder) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder jwtDecoder,
+                                            PasswordResetService passwordReset) throws Exception {
         http
                 .csrf(csrf -> csrf.spa())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/logout").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/logout",
+                                "/api/auth/password/forgot", "/api/auth/password/reset").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/catalog/**").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info", "/api/docs/**", "/error").permitAll()
                         .anyRequest().authenticated())
-                .addFilterBefore(new JwtCookieAuthenticationFilter(jwtDecoder), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new JwtCookieAuthenticationFilter(jwtDecoder,
+                        jwt -> passwordReset.isSessionValid(Long.parseLong(jwt.getSubject()), jwt.getIssuedAt())), UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .headers(h -> h
                         .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))

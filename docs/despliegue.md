@@ -36,7 +36,26 @@ flowchart LR
 
 4. Espera el despliegue y abre `https://forja-api.onrender.com/actuator/health`: debe responder `{"status":"UP"}`.
 
-> El plan gratuito de Render "duerme" el servicio tras 15 minutos sin uso y tarda ~1 minuto en despertar. Para evitarlo, el flujo `.github/workflows/mantener-despierto.yml` visita la API cada 10 minutos de 6:00 a. m. a medianoche (hora de Colombia), unas 560 h al mes, dentro de las 750 h gratuitas. Si tu API tiene otra URL, crea la variable `API_URL` en GitHub (**Settings → Secrets and variables → Actions → Variables**). Si aun así el servidor está dormido, la web reintenta sola y muestra un aviso.
+### Evitar que el servidor se duerma
+
+El plan gratuito de Render apaga la API tras 15 minutos sin uso y tarda entre 1 y 2 minutos en despertar.
+
+- **Mientras estudias**, la web consulta la API cada 10 minutos (hasta una hora después del último uso). No hay que configurar nada.
+- **Para no esperar al entrar**, crea un monitor gratuito en [cron-job.org](https://cron-job.org):
+  1. **Create cronjob**, con la URL `https://<tu-api>.onrender.com/actuator/health`.
+  2. Cada 10 minutos, de 6:00 a. m. a 11:59 p. m., zona horaria *America/Bogota*. Son unas 560 h al mes, dentro de las 750 h gratuitas de Render.
+
+El flujo `.github/workflows/mantener-despierto.yml` queda solo como respaldo: GitHub ejecuta los flujos programados cuando tiene capacidad, y en la práctica corrió de 4 a 6 veces al día en vez de cada 10 minutos.
+
+`/actuator/health` no consulta la base de datos a propósito: así Neon puede suspenderse cuando nadie la usa y no gasta sus horas de cómputo gratuitas.
+
+### Correos para recuperar la contraseña (Brevo)
+
+1. Crea una cuenta gratuita en [brevo.com](https://www.brevo.com).
+2. En **Senders, Domains & Dedicated IPs → Senders**, agrega tu correo como remitente y confírmalo con el código que te llega.
+3. En **SMTP & API → API Keys**, crea una clave. Nunca la pegues en el código ni en un chat.
+4. En Render, agrega las variables `BREVO_API_KEY` (la clave) y `MAIL_FROM` (el correo que verificaste).
+5. Si los correos no salen y en los logs de Render ves un error 401 por IP no reconocida, desactiva el bloqueo de IP desconocidas en **Security → Authorized IPs** de Brevo: las IP de Render cambian.
 
 ### Variables opcionales de la IA
 

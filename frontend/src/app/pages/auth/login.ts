@@ -33,6 +33,9 @@ import { Logo } from '../../shared/logo';
             {{ loading() ? 'Ingresando…' : 'Ingresar' }}
           </button>
         </form>
+        <p class="mt-4 text-center text-sm">
+          <a routerLink="/recuperar" [queryParams]="{ correo: form.value.email || null }" class="text-slate-500 underline">¿Olvidaste tu contraseña?</a>
+        </p>
         <p class="mt-6 text-center text-sm text-slate-600">
           ¿No tienes cuenta? <a routerLink="/registro" class="font-semibold text-brand-700">Créala gratis</a>
         </p>

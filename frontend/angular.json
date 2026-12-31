@@ -27,6 +27,16 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/@live-codes/java-wasm/dist",
+                "output": "java/0.1.0"
+              },
+              {
+                "glob": "{LICENSE,THIRD-PARTY-NOTICES.md}",
+                "input": "node_modules/@live-codes/java-wasm",
+                "output": "java/0.1.0"
               }
             ],
             "styles": [

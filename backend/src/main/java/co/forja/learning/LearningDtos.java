@@ -40,7 +40,9 @@ public final class LearningDtos {
     public record QuizSubmission(@NotNull @Size(max = 100) List<Integer> answers) {
     }
 
-    public record AnswerSubmission(@NotBlank(message = "Escribe tu respuesta") @Size(max = 30000, message = "La respuesta es demasiado larga (máx. 30.000 caracteres)") String answer) {
+    /** {@code execution}: lo que imprimió el código al ejecutarlo en el navegador (opcional). */
+    public record AnswerSubmission(@NotBlank(message = "Escribe tu respuesta") @Size(max = 30000, message = "La respuesta es demasiado larga (máx. 30.000 caracteres)") String answer,
+                                   @Size(max = 4000, message = "La salida es demasiado larga") String execution) {
     }
 
     public record CompletionResult(boolean completed, int pointsEarned) {

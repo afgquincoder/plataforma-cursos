@@ -16,7 +16,7 @@ La meta de esta ruta es que llegues a ser **desarrollador Full Stack con Java y 
 |---|---|---|
 | 📖 **Teoría** | Explicaciones cortas, con ejemplos y diagramas | — |
 | ❓ **Quiz** | Preguntas para comprobar que entendiste | Al instante, con explicación de cada respuesta |
-| 💻 **Ejercicio de código** | Escribes código en el editor de la página | La IA revisa tu código como lo haría un mentor |
+| 💻 **Ejercicio de código** | Escribes y ejecutas código en la página | La IA revisa tu código y lo que imprimió, como lo haría un mentor |
 | 🧠 **Caso abierto** | Un problema real donde debes decidir y **justificar** | La IA evalúa tu razonamiento |
 | 🗺️ **Diagrama** | Dibujas un diagrama con texto (Mermaid) | La IA revisa si el diagrama representa bien la idea |
 | 🖥️ **Práctica local** | Trabajas en tu computador (IDE, terminal, Docker) y pegas la salida | La IA verifica que lo que hiciste cumple lo pedido |

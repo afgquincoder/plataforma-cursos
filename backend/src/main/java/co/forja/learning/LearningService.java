@@ -175,12 +175,12 @@ public class LearningService {
     }
 
     /** Evalúa con IA un ejercicio de código, caso abierto, diagrama o salida de consola. */
-    public ActivityResult evaluate(long userId, long lessonId, String blockId, String answer) {
+    public ActivityResult evaluate(long userId, long lessonId, String blockId, String answer, String execution) {
         Lesson lesson = findLesson(lessonId);
         Block block = findBlock(lesson, blockId);
         EvaluationRequest request = switch (block) {
             case Block.Code c -> new EvaluationRequest("Ejercicio de código (" + c.language() + ")", c.title(), c.prompt(), c.rubric(),
-                    c.expectedOutput() == null ? null : "Salida esperada aproximada:\n" + c.expectedOutput(), answer);
+                    c.expectedOutput() == null ? null : "Salida esperada aproximada:\n" + c.expectedOutput(), withExecution(answer, execution));
             case Block.OpenCase c -> new EvaluationRequest("Caso abierto (argumentación)", c.title(), c.prompt(), c.rubric(),
                     c.minWords() == null ? null : "Extensión mínima sugerida: " + c.minWords() + " palabras", answer);
             case Block.Diagram d -> new EvaluationRequest("Diagrama en sintaxis Mermaid", d.title(), d.prompt(), d.rubric(), null, answer);
@@ -225,6 +225,12 @@ public class LearningService {
                     ProgressRepository.Progress p = saved.get(ref(lesson.getId(), b.id()));
                     return p != null && p.passed();
                 });
+    }
+
+    /** La IA ve la salida real, pero en el historial solo se guarda el código del estudiante. */
+    private static String withExecution(String answer, String execution) {
+        return execution == null || execution.isBlank() ? answer
+                : answer + "\n\n=== RESULTADO AL EJECUTARLO EN EL NAVEGADOR ===\n" + execution;
     }
 
     private static String typeOf(Block block) {

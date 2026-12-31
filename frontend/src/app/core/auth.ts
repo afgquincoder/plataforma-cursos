@@ -39,6 +39,17 @@ export class Auth {
       .pipe(tap((u) => this._user.set(u)));
   }
 
+  forgotPassword(email: string): Observable<void> {
+    return this.http.post<void>('/api/auth/password/forgot', { email });
+  }
+
+  /** Cambia la contraseña con el código del correo y deja la sesión iniciada. */
+  resetPassword(email: string, code: string, password: string): Observable<SessionUser> {
+    return this.http
+      .post<SessionUser>('/api/auth/password/reset', { email, code, password })
+      .pipe(tap((u) => this._user.set(u)));
+  }
+
   logout(): void {
     this.http
       .post('/api/auth/logout', {})

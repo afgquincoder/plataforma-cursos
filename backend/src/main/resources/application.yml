@@ -7,7 +7,8 @@ spring:
     password: ${DATABASE_PASSWORD:cursos}
     hikari:
       maximum-pool-size: ${DATABASE_POOL_SIZE:5}
-      minimum-idle: 1
+      # 0: sin uso no quedan conexiones y Neon puede suspenderse (su plan gratuito tiene horas de cómputo limitadas).
+      minimum-idle: 0
       # Neon suspende la base tras unos minutos sin uso y cierra conexiones: renovarlas evita errores al despertar.
       max-lifetime: 240000
       idle-timeout: 120000
@@ -33,6 +34,10 @@ server:
     include-stacktrace: never
 
 management:
+  health:
+    # Render consulta /actuator/health cada pocos segundos: si tocara la base, Neon no descansaría nunca.
+    db:
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -57,6 +62,11 @@ forja:
     password-check-every: ${PASSWORD_CHECK_EVERY:72h}
     cookie-secure: ${COOKIE_SECURE:false}
     cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  mail:
+    api-key: ${BREVO_API_KEY:}
+    # Remitente verificado en Brevo.
+    from: ${MAIL_FROM:}
+    base-url: ${BREVO_BASE_URL:https://api.brevo.com}
   ai:
     api-key: ${GEMINI_API_KEY:}
     models: ${GEMINI_MODELS:gemini-flash-latest,gemini-flash-lite-latest}

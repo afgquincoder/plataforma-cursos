@@ -12,8 +12,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import co.forja.auth.AuthDtos.ForgotPasswordRequest;
 import co.forja.auth.AuthDtos.LoginRequest;
 import co.forja.auth.AuthDtos.RegisterRequest;
+import co.forja.auth.AuthDtos.ResetPasswordRequest;
 import co.forja.auth.AuthDtos.SessionUser;
 import co.forja.user.AppUser;
 import jakarta.validation.Valid;
@@ -23,11 +25,14 @@ import jakarta.validation.Valid;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordReset;
     private final TokenService tokenService;
     private final AuthCookies cookies;
     private final Clock clock;
 
-    public AuthController(AuthService authService, TokenService tokenService, AuthCookies cookies, Clock clock) {
+    public AuthController(AuthService authService, PasswordResetService passwordReset, TokenService tokenService,
+                          AuthCookies cookies, Clock clock) {
+        this.passwordReset = passwordReset;
         this.authService = authService;
         this.tokenService = tokenService;
         this.cookies = cookies;
@@ -49,6 +54,18 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<SessionUser> login(@Valid @RequestBody LoginRequest request) {
         return withSession(HttpStatus.OK, authService.login(request));
+    }
+
+    /** Siempre 202: no revela si el correo tiene cuenta. */
+    @PostMapping("/password/forgot")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordReset.requestCode(request.email());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/password/reset")
+    public ResponseEntity<SessionUser> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        return withSession(HttpStatus.OK, passwordReset.reset(request.email(), request.code(), request.password()));
     }
 
     @PostMapping("/logout")

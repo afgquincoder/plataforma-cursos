@@ -44,6 +44,10 @@
 .lesson-prose pre code {
   @apply bg-transparent p-0 text-slate-100;
 }
+/* Una tabla ancha se desplaza dentro de su espacio en vez de ensanchar la página en el celular. */
+.lesson-prose table {
+  @apply block w-fit max-w-full overflow-x-auto;
+}
 .lesson-prose .mermaid-diagram {
   @apply my-6 flex justify-center overflow-x-auto rounded-xl border border-slate-200 bg-white p-4;
 }
