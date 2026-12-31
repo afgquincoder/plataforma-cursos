@@ -43,7 +43,7 @@ import { Spinner } from '../../shared/spinner';
             }
             @default {
               @let a = asAi(block);
-              <app-ai-activity [kind]="a.type" [blockId]="a.id" [title]="a.title" [points]="a.points ?? defaultPoints(a.type)"
+              <app-ai-activity [kind]="a.type" [blockId]="a.id" [draftRef]="'lesson:' + l.id + ':' + a.id" [title]="a.title" [points]="a.points ?? defaultPoints(a.type)"
                                [prompt]="a.prompt" [language]="a.language ?? 'java'" [starter]="a.starter"
                                [expectedOutput]="a.expectedOutput" [hints]="a.hints" [steps]="a.steps" [minWords]="a.minWords"
                                [progress]="l.progress[a.id] ?? null" [submitFn]="submitFor(a.id)" (done)="onDone(a.id, $event)" />

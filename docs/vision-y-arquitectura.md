@@ -126,3 +126,4 @@ sequenceDiagram
 - [ADR 0003: Evaluación con IA (Gemini) detrás de un puerto](adr/0003-evaluacion-con-ia.md)
 - [ADR 0004: Sesión con JWT en cookie HttpOnly y mismo origen](adr/0004-sesion-con-cookie.md)
 - [ADR 0005: Java se evalúa con IA y se ejecuta en el IDE local (v1)](adr/0005-ejecucion-de-codigo.md)
+- [ADR 0006: Borradores en el navegador](adr/0006-borradores-en-el-navegador.md)
