@@ -4,4 +4,4 @@ summary: "Moverte en la terminal, versionar tu código con Git, trabajar con ram
 phase: "Fase 1 · Fundamentos"
 position: 2
 icon: git-branch
-available: false
+available: true
