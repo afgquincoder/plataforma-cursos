@@ -95,7 +95,7 @@ Cambia `>=` por `>` en `Descuento` y ejecuta de nuevo:
 
 ```text
 org.opentest4j.AssertionFailedError: expected: <90000> but was: <100000>
-    at DescuentoTest.descuentaDiezPorCientoDesdeCienMil(DescuentoTest.java:17)
+    at DescuentoTest.descuentaDiezPorCientoDesdeCienMil(DescuentoTest.java:15)
 ```
 
 Dice qué esperaba, qué obtuvo y dónde. El **nombre de la prueba** te cuenta la regla que se rompió. Por eso `descuentaDiezPorCientoDesdeCienMil` es mucho mejor nombre que `test2`.
