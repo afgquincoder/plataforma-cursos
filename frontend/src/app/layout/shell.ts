@@ -6,11 +6,12 @@ import { KeepAwake } from '../core/keep-awake';
 import { ServerStatus } from '../core/server-status';
 import { StatsStore } from '../core/stats-store';
 import { Logo } from '../shared/logo';
+import { Assistant } from './assistant';
 import { PasswordCheck } from './password-check';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, PasswordCheck],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, PasswordCheck, Assistant],
   template: `
     <div class="flex min-h-screen flex-col">
       <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
@@ -76,6 +77,9 @@ import { PasswordCheck } from './password-check';
         </div>
       </footer>
 
+      @if (auth.isLoggedIn()) {
+        <app-assistant />
+      }
       <app-password-check />
     </div>
   `,

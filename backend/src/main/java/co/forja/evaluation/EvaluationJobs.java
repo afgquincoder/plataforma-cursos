@@ -16,19 +16,18 @@ import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import co.forja.learning.ActivityResult;
 import co.forja.shared.ApiException;
 import jakarta.annotation.PreDestroy;
 
 /**
- * Ejecuta las evaluaciones con IA en segundo plano.
+ * Ejecuta en segundo plano lo que depende de la IA: evaluaciones y respuestas del asistente de dudas.
  *
  * <p>Por qué: el proxy de Vercel corta cualquier petición que tarde más de 120 s (error 502) y la IA puede
  * demorarse si Google está saturado. En lugar de dejar la petición abierta, el POST responde de inmediato
  * con un id y el navegador consulta el estado cada pocos segundos.
  *
- * <p>Los trabajos viven en memoria (una sola instancia). El resultado definitivo igual queda guardado en
- * la base de datos como un intento, así que reiniciar el servidor no pierde progreso.
+ * <p>Los trabajos viven en memoria (una sola instancia). El resultado de una evaluación igual queda guardado
+ * en la base de datos como un intento, así que reiniciar el servidor no pierde progreso.
  */
 @Component
 public class EvaluationJobs {
@@ -38,10 +37,10 @@ public class EvaluationJobs {
 
     public enum Status { PENDING, DONE, FAILED }
 
-    public record JobView(String id, Status status, ActivityResult result, String error, int errorStatus) {
+    public record JobView(String id, Status status, Object result, String error, int errorStatus) {
     }
 
-    private record Job(long userId, Instant createdAt, Status status, ActivityResult result, String error, int errorStatus) {
+    private record Job(long userId, Instant createdAt, Status status, Object result, String error, int errorStatus) {
     }
 
     private final Map<String, Job> jobs = new ConcurrentHashMap<>();
@@ -52,29 +51,29 @@ public class EvaluationJobs {
         this.clock = clock;
     }
 
-    public String submit(long userId, Supplier<ActivityResult> work) {
+    public String submit(long userId, Supplier<?> work) {
         String id = UUID.randomUUID().toString();
         jobs.put(id, new Job(userId, clock.instant(), Status.PENDING, null, null, 0));
         executor.submit(() -> {
             try {
-                ActivityResult result = work.get();
+                Object result = work.get();
                 jobs.computeIfPresent(id, (k, j) -> new Job(j.userId(), j.createdAt(), Status.DONE, result, null, 0));
             } catch (ApiException e) {
                 jobs.computeIfPresent(id, (k, j) -> new Job(j.userId(), j.createdAt(), Status.FAILED, null, e.getMessage(), e.status().value()));
             } catch (RuntimeException e) {
-                log.error("Falló la evaluación {}", id, e);
+                log.error("Falló el trabajo de IA {}", id, e);
                 jobs.computeIfPresent(id, (k, j) -> new Job(j.userId(), j.createdAt(), Status.FAILED, null,
-                        "Ocurrió un error inesperado al evaluar. Tu respuesta no se perdió: intenta de nuevo.", 500));
+                        "Ocurrió un error inesperado. Lo que escribiste no se perdió: intenta de nuevo.", 500));
             }
         });
         return id;
     }
 
-    /** Solo el dueño puede consultar su evaluación (evita que alguien lea la de otro adivinando ids). */
+    /** Solo el dueño puede consultar su resultado (evita que alguien lea el de otro adivinando ids). */
     public JobView get(long userId, String id) {
         Job job = jobs.get(id);
         if (job == null || job.userId() != userId) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "No encontramos esa evaluación. Envía tu respuesta de nuevo.");
+            throw new ApiException(HttpStatus.NOT_FOUND, "No encontramos ese resultado. Envía de nuevo lo que escribiste.");
         }
         return new JobView(id, job.status(), job.result(), job.error(), job.errorStatus());
     }

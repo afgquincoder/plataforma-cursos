@@ -119,6 +119,28 @@ export interface AiFeedback {
   nextStep: string | null;
 }
 
+/** Lugar de la ruta que cita el asistente. Sin lección si el curso aún no está publicado. */
+export interface AssistantReference {
+  relation: 'SEEN' | 'AHEAD' | 'RELATED';
+  phase: string;
+  courseSlug: string;
+  courseTitle: string;
+  available: boolean;
+  lessonSlug?: string;
+  lessonTitle?: string;
+  lessonPosition?: number;
+}
+
+export interface AssistantReply {
+  answer: string;
+  references: AssistantReference[];
+}
+
+export interface AssistantTurn {
+  fromStudent: boolean;
+  text: string;
+}
+
 export interface RecentActivity {
   activityRef: string;
   type: string;

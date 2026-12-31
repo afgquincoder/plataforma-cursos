@@ -97,7 +97,7 @@ public class ProjectService {
         repoUrl(userId, slug).orElseThrow(() -> ApiException.badRequest("Primero elige este proyecto para empezar a trabajar en él."));
         project.milestones().stream().filter(m -> m.id().equals(milestoneId)).findFirst()
                 .orElseThrow(() -> ApiException.notFound("No encontramos ese hito."));
-        limiter.acquire(userId);
+        limiter.acquireEvaluation(userId);
     }
 
     public ActivityResult evaluateMilestone(long userId, String slug, String milestoneId, String answer) {

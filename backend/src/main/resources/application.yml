@@ -85,3 +85,4 @@ forja:
     total-timeout: ${GEMINI_TOTAL_TIMEOUT:50s}
     max-output-tokens: 1200
     max-evaluations-per-hour: ${AI_MAX_PER_HOUR:40}
+    max-questions-per-hour: ${AI_MAX_QUESTIONS_PER_HOUR:40}

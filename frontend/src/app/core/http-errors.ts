@@ -52,7 +52,7 @@ export const wakeUpRetryInterceptor: HttpInterceptorFn = (req, next) => {
 /** Convierte cualquier error HTTP en un mensaje entendible en español. */
 export function errorMessage(error: unknown): string {
   if (error instanceof Error && error.name === 'TimeoutError') {
-    return 'La evaluación tardó demasiado. Tu respuesta no se perdió: intenta de nuevo en un momento.';
+    return 'La IA tardó demasiado. Lo que escribiste no se perdió: intenta de nuevo en un momento.';
   }
   if (error instanceof EvaluationError) {
     return error.message;

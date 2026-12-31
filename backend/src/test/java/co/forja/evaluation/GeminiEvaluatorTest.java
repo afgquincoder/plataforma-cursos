@@ -55,8 +55,8 @@ class GeminiEvaluatorTest {
         });
         server.start();
         var config = new ForjaProperties.Ai("clave", List.of(models), "http://127.0.0.1:" + server.getAddress().getPort(),
-                "low", 3, Duration.ofMillis(10), Duration.ofSeconds(5), Duration.ofSeconds(5), Duration.ofSeconds(20), 1000, 100);
-        return new GeminiEvaluator(config, RestClient.builder(), JsonMapper.builder().build(), sleeps::add);
+                "low", 3, Duration.ofMillis(10), Duration.ofSeconds(5), Duration.ofSeconds(5), Duration.ofSeconds(20), 1000, 100, 10);
+        return new GeminiEvaluator(new GeminiClient(config, RestClient.builder(), JsonMapper.builder().build(), sleeps::add), 1000);
     }
 
     record Reply(int status, String body) {
@@ -127,8 +127,8 @@ class GeminiEvaluatorTest {
         });
         server.start();
         var config = new ForjaProperties.Ai("clave", List.of("m"), "http://127.0.0.1:" + server.getAddress().getPort(),
-                "minimal", 3, Duration.ofSeconds(1), Duration.ofSeconds(5), Duration.ofSeconds(5), Duration.ofSeconds(2), 1000, 10);
-        var evaluator = new GeminiEvaluator(config, RestClient.builder(), JsonMapper.builder().build(), sleeps::add);
+                "minimal", 3, Duration.ofSeconds(1), Duration.ofSeconds(5), Duration.ofSeconds(5), Duration.ofSeconds(2), 1000, 10, 10);
+        var evaluator = new GeminiEvaluator(new GeminiClient(config, RestClient.builder(), JsonMapper.builder().build(), sleeps::add), 1000);
 
         assertThatThrownBy(() -> evaluator.evaluate(request)).isInstanceOf(AiUnavailableException.class);
         assertThat(calls.get()).isEqualTo(1);
@@ -137,18 +137,17 @@ class GeminiEvaluatorTest {
 
     @Test
     void sinApiKeyNoLlamaAGemini() {
-        var config = new ForjaProperties.Ai("", List.of("m"), "http://localhost:1", "low", 3, Duration.ofMillis(1), Duration.ofSeconds(1), Duration.ofSeconds(5), Duration.ofSeconds(20), 1000, 10);
-        var evaluator = new GeminiEvaluator(config, RestClient.builder(), JsonMapper.builder().build(), d -> { });
+        var config = new ForjaProperties.Ai("", List.of("m"), "http://localhost:1", "low", 3, Duration.ofMillis(1), Duration.ofSeconds(1), Duration.ofSeconds(5), Duration.ofSeconds(20), 1000, 10, 10);
+        var evaluator = new GeminiEvaluator(new GeminiClient(config, RestClient.builder(), JsonMapper.builder().build(), d -> { }), 1000);
         assertThatThrownBy(() -> evaluator.evaluate(request)).hasMessageContaining("GEMINI_API_KEY");
     }
 
     @Test
     void toleraJsonEnvueltoEnCercasDeCodigo() throws IOException {
-        var evaluator = evaluator((call, ex, body) -> new Reply(200, "x"), "m");
         String wrapped = """
                 {"candidates":[{"content":{"parts":[{"text":"```json\\n{\\"score\\": 40, \\"summary\\": \\"s\\", \\"strengths\\": [], \\"improvements\\": [\\"x\\"], \\"nextStep\\": \\"n\\"}\\n```"}]}}]}
                 """;
-        AiFeedback f = evaluator.parse(wrapped);
+        AiFeedback f = evaluator((call, ex, body) -> new Reply(200, wrapped), "m").evaluate(request);
         assertThat(f.score()).isEqualTo(40);
         assertThat(f.passed()).isFalse();
     }
