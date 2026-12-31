@@ -16,6 +16,7 @@ Alternativas descartadas: CheerpJ (se carga desde el CDN del proveedor), TraceJV
 - No es una JVM completa. Diferencias que comprobamos:
   - Un índice fuera de un arreglo, un `null` o una recursión infinita detienen el programa y **no se pueden atrapar** con `try/catch`. Mostramos la excepción equivalente.
   - Un *cast* inválido no lanza `ClassCastException`.
+  - Los mensajes de las excepciones de Java cambian (por ejemplo, el de `NumberFormatException`), `Optional` se imprime `Optional.of(x)` y recorrer dos veces un stream no falla. Ningún ejercicio debe imprimir eso.
   - `%%` seguido de otro especificador en `printf` fallaba; `java-runner.ts` lo corrige antes de compilar.
 - Los ejercicios sobre esos temas deben ser de tipo `salida` (en el IDE).
 - La clase debe llamarse `Main`. `Scanner` funciona con los datos que se escriben antes de ejecutar.

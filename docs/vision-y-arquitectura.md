@@ -29,7 +29,7 @@ Se aprueba con **70/100**. Los puntos de cada actividad se otorgan **una sola ve
 Incluido:
 
 - Registro e inicio de sesión multiusuario.
-- Ruta completa visible (17 cursos en 7 fases); disponibles: *Cómo aprender aquí* (2 lecciones), *Fundamentos de programación con Java* (8 lecciones, incluido un mini proyecto) y, desde la v2, *Terminal, Git y GitHub* (9 lecciones) y *Programación orientada a objetos* (10 lecciones).
+- Ruta completa visible (17 cursos en 7 fases); disponibles: *Cómo aprender aquí* (2 lecciones), *Fundamentos de programación con Java* (8 lecciones, incluido un mini proyecto) y, desde la v2, *Terminal, Git y GitHub* (9 lecciones), *Programación orientada a objetos* (10 lecciones) y *Java moderno* (10 lecciones).
 - Los 6 tipos de actividad y la evaluación con Gemini (con reintentos, backoff y modelos de respaldo).
 - Puntos, rachas, panel de progreso y ranking.
 - 3 proyectos integradores de portafolio (CitaYa, PlataClara, TiendaBarrio) con 8 hitos cada uno.
@@ -37,7 +37,7 @@ Incluido:
 
 Fuera de la v1 (siguientes versiones):
 
-- Resto de cursos de la ruta (se agregan por lotes; el siguiente es Java moderno).
+- Resto de cursos de la ruta (se agregan por lotes; el siguiente es Código limpio, SOLID y testing).
 - Panel de administración para editar contenido desde la web (hoy el contenido vive en el repositorio).
 - Repaso espaciado, insignias y recordatorios por correo.
 - Ruta opcional con React.
